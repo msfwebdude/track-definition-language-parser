@@ -1,0 +1,155 @@
+:root {
+  --page-background: #14161a;
+  --panel-background: #1d2026;
+  --panel-border: #343944;
+  --text-color: #d7dae0;
+  --muted-text-color: #8a909c;
+  --accent-color: #e0a040;
+  --log-text-color: #9fd49f;
+  --monospace-font: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--page-background);
+  color: var(--text-color);
+  font-family: system-ui, sans-serif;
+}
+
+.page-layout {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  grid-template-rows: auto 1fr 12rem;
+  grid-template-areas:
+    "header     header"
+    "definition elements"
+    "log        log";
+  gap: 0.75rem;
+  height: 100vh;
+  padding: 0.75rem;
+}
+
+.page-header {
+  grid-area: header;
+  padding: 0.6rem 1rem;
+  background: var(--panel-background);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 1.3rem;
+  letter-spacing: 0.05em;
+  color: var(--accent-color);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel-background);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.panel-title {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-text-color);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.definition-panel {
+  grid-area: definition;
+}
+
+.elements-panel {
+  grid-area: elements;
+}
+
+.log-panel {
+  grid-area: log;
+}
+
+#trackDefinitionInput {
+  flex: 1;
+  width: 100%;
+  padding: 0.75rem;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-color);
+  font-family: var(--monospace-font);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  tab-size: 4;
+}
+
+#elementList {
+  flex: 1;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  overflow-y: auto;
+  list-style: none;
+  font-family: var(--monospace-font);
+  font-size: 0.85rem;
+}
+
+#elementList li {
+  padding: 0.2rem 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.empty-message {
+  color: var(--muted-text-color);
+  font-style: italic;
+}
+
+.li-element-child {
+  padding-left: 1rem !important;
+}
+.li-element-header {
+  padding-left: inherit;
+}
+
+#logOutput {
+  flex: 1;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  overflow-y: auto;
+  background: #0d0f12;
+  color: var(--log-text-color);
+  font-family: var(--monospace-font);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 700px) {
+  .page-layout {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 22rem 14rem 12rem;
+    grid-template-areas:
+      "header"
+      "definition"
+      "elements"
+      "log";
+    height: auto;
+  }
+}

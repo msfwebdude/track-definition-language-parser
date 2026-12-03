@@ -77,10 +77,12 @@ timetable(oreTrain, 20, S2)
 
     <section class="panel log-panel">
       <h2 class="panel-title">Log</h2>
-      <pre id="logOutput">Waiting for a track definition...</pre>
+      <pre id="logOutput"></pre>
     </section>
 
   </div>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => { trackNodes.parseTrackDefinition(self.trackDefinitionInput) });
+  </script>
 </body>
-
 </html>

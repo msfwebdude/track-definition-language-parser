@@ -121,8 +121,8 @@ body {
   font-style: italic;
 }
 
-.li-element-child {
-  padding-left: 1rem !important;
+#elementList .li-element-child {
+  padding-left: 1rem ;
 }
 .li-element-header {
   padding-left: inherit;

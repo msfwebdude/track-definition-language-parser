@@ -13,7 +13,7 @@ class TrackNodes {
     let errors = [];
 
     let isArgumentFormattedWell = (argument) => {
-      let nakedArgument = `${argument}`
+      let nakedArgument = `${argument}`;
       if (argument.startsWith(`"`) && argument.endsWith(`"`)) {
         nakedArgument = nakedArgument.substring(1, nakedArgument.length - 1);
       }
@@ -62,12 +62,25 @@ class TrackNodes {
             case 'track':
             case 'train':
               let singularArgument = argArray[0];
-              if (isArgumentFormattedWell(singularArgument)) {
-                this.layoutElements[singularArgument.replace(/"/gi, '')] = { type: operator };
+              let cleanedArgument  = singularArgument.replace(/"/gi, '');
+
+              if (cleanedArgument in this.layoutElements) {
+                let priorElement = this.layoutElements[cleanedArgument];
+                recordError(`Duplicate name, line number ${lineIndex + 1}, ${cleanedArgument} was already declared as a ${priorElement.type} on line ${priorElement.lineNumber}`);
               }
               else {
-                recordError(`Syntax error, line number ${lineIndex + 1}, malformed argument, bad quotes or name`);
+                if (isArgumentFormattedWell(singularArgument)) {
+                  this.layoutElements[cleanedArgument] = { 
+                    name:       cleanedArgument,
+                    type:       operator,
+                    lineNumber: lineIndex + 1,
+                  };
+                }
+                else {
+                  recordError(`Syntax error, line number ${lineIndex + 1}, malformed argument, bad quotes or name`);
+                }
               }
+
               break;
 
 

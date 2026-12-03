@@ -1,19 +1,28 @@
 class TrackNodes {
-  constructor(params) {
-    this.params           = params;
-    this.commentPrefix    = '#';
-    this.layoutElements   = {};
-    this.logOutputElement = document.getElementById('logOutput');
-    this.elementListUL    = document.getElementById('elementList');
+  constructor() {
+    this.commentPrefix     = '#';
+    this.layoutElements    = {};
+    this.logOutputElement  = document.getElementById('logOutput');
+    this.elementListUL     = document.getElementById('elementList');
+    this.identifierPattern = /^[A-Za-z][A-Za-z0-9_]*$/;
   }
 
   parseTrackDefinition = (textArea) => {
 
-    let lines  = `${textArea.value}`.split('\n');
+    let lines  = textArea.value.split('\n');
     let errors = [];
 
-    let doesArgumentHaveProperQuotes = (argument) => {
-      if (!(argument.startsWith('"') && argument.endsWith('"'))) return false
+    let isArgumentFormattedWell = (argument) => {
+      let nakedArgument = `${argument}`
+      if (argument.startsWith(`"`) && argument.endsWith(`"`)) {
+        nakedArgument = nakedArgument.substring(1, nakedArgument.length - 1);
+      }
+
+      if (!argument.startsWith(`"`))                   return false;
+      if (!argument.endsWith(`"`))                     return false;
+      if (argument == '""')                            return false;
+      if (!this.identifierPattern.test(nakedArgument)) return false;
+
       return true;
     };
     let recordError = (message) => {
@@ -22,20 +31,27 @@ class TrackNodes {
     };
 
     this.clearLog();
+    this.layoutElements = {};
 
-    for (let i = 0; i < lines.length; i++) {
-      let line = lines[i].trim();
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+      let line = lines[lineIndex].trim();
       
       // skip comment and blank lines
       if (!(line == '' || line.startsWith(this.commentPrefix))) {
-        let parensOpen  = line.indexOf('(');
-        let parensClose = line.indexOf(')');
+
+        let parensOpen     = line.indexOf('(');
+        let parensClose    = line.indexOf(')');
+        let hasLineComment = line.indexOf('#') > -1;
+
+        if (hasLineComment) {
+          line = line.split('#')[0].trim();
+        }
 
         // had parens
-        if (parensOpen > 0 && parensClose > parensOpen) {
+        if (parensOpen > 0 && parensClose > parensOpen && line.endsWith(')') ) {
           let operator = line.substring(0, parensOpen).trim().toLowerCase();
           let operands = line.substring(parensOpen + 1, parensClose);
-          let argArray = operands.split(',').map(e => e.trim());
+          let argArray = operands.split(',').map(element => element.trim());
 
           this.writeLogLine(`found ${operator} with parameters ${operands}`);
           
@@ -45,11 +61,12 @@ class TrackNodes {
             case 'switch':
             case 'track':
             case 'train':
-              if (doesArgumentHaveProperQuotes(argArray[0])) {
-                this.layoutElements[argArray[0].replace(/"/gi, '')] = { type: operator };
+              let singularArgument = argArray[0];
+              if (isArgumentFormattedWell(singularArgument)) {
+                this.layoutElements[singularArgument.replace(/"/gi, '')] = { type: operator };
               }
               else {
-                recordError('Syntax error, malformed argument, bad quotes');
+                recordError(`Syntax error, line number ${lineIndex + 1}, malformed argument, bad quotes or name`);
               }
               break;
 
@@ -67,12 +84,13 @@ class TrackNodes {
               break;
           
             default:
+              recordError(`Syntax error, line number ${lineIndex + 1}, unknown action: ${operator}`);
               break;
           }
 
         }
         else {
-          recordError('Syntax error, malformed statement, missing parenthesis');
+          recordError(`Syntax error, line number ${lineIndex + 1}, malformed statement, missing parenthesis`);
         }
       }
     }
@@ -85,19 +103,30 @@ class TrackNodes {
     this.elementListUL.innerHTML = '';
 
     let filterObjectByType = (type) => {
-      return Object.fromEntries(Object.entries(this.layoutElements).filter(([elementName, elementDetails]) => elementDetails.type == type));
+      const allEntries      = Object.entries(this.layoutElements);
+      const matchingEntries = allEntries.filter(
+        ([elementName, elementDetails]) => elementDetails.type === type
+      );
+
+      return Object.fromEntries(matchingEntries);
     };
+
     let getElementForName = (title) => {
-      let li = document.createElement('li');
-      li.textContent = title;
-      li.className   = 'li-element-child';
-      return li;
+      let listItemElement = document.createElement('li');
+
+      listItemElement.textContent = title;
+      listItemElement.className   = 'li-element-child';
+
+      return listItemElement;
     }
+
     let makeHeaderForName = (title) => {
-      let li = document.createElement('li');
-      li.className   = 'li-element-header';
-      li.textContent = title;
-      this.elementListUL.append(li);
+      let listItemElement = document.createElement('li');
+
+      listItemElement.className   = 'li-element-header';
+      listItemElement.textContent = title;
+
+      this.elementListUL.append(listItemElement);
     };
 
     let trains      = filterObjectByType('train');
@@ -109,55 +138,25 @@ class TrackNodes {
     let placements  = filterObjectByType('placement');
     let timetables  = filterObjectByType('timetable');
 
+    let sections = [
+      { name: 'Trains',      object: trains      },
+      { name: 'Tracks',      object: tracks      },
+      { name: 'Switches',    object: switches    },
+      { name: 'Stations',    object: stations    },
+      { name: 'Freight',     object: freights    },
+      { name: 'Connections', object: connections },
+      { name: 'Placements',  object: placements  },
+      { name: 'Timetables',  object: timetables  },
+    ];
 
-    // trains
-    makeHeaderForName('Trains');
-    for (let train in trains) {
-      this.elementListUL.append(getElementForName(train))
+    for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
+      let section = sections[sectionIndex];
+
+      makeHeaderForName(section.name);
+      for (let element in section.object) {
+        this.elementListUL.append(getElementForName(element))
+      }      
     }
-
-    // tracks
-    makeHeaderForName('Tracks');
-    for (let track in tracks) {
-      this.elementListUL.append(getElementForName(track))
-    }
-
-    // switches
-    makeHeaderForName('Switches');
-    for (let sw in switches) {
-      this.elementListUL.append(getElementForName(sw))
-    }
-
-    // stations
-    makeHeaderForName('Stations');
-    for (let station in stations) {
-      this.elementListUL.append(getElementForName(station))
-    }
-
-    // freights
-    makeHeaderForName('Freight');
-    for (let freight in freights) {
-      this.elementListUL.append(getElementForName(freight))
-    }
-
-    // connections
-    makeHeaderForName('Connections');
-    for (let connection in connections) {
-      this.elementListUL.append(getElementForName(connection))
-    }
-
-    // placements
-    makeHeaderForName('Placements');
-    for (let placement in placements) {
-      this.elementListUL.append(getElementForName(placement))
-    }
-
-    // timetables
-    makeHeaderForName('Timetables');
-    for (let timetable in timetables) {
-      this.elementListUL.append(getElementForName(timetable))
-    }
-
   }
 
   writeLogLine = (messageText, isError = false) => {

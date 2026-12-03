@@ -68,7 +68,7 @@ Each element type comes with its own named ends:
  
 A few rules:
  
-- Lines starting with `#` are comments. Comments take up the whole line.
+- Lines starting with `#` are comments. Comments take up the whole line. Comments can also be added to the end of a definition.
 - Names use letters, digits and underscores, and start with a letter.
 - Timetable numbers only set the order. Spacing them out, like 10, 20, 30, leaves room to slip a stop in later.
  

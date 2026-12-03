@@ -77,21 +77,51 @@ A few rules:
 ```
 # elements
 train("oreTrain")
+
+track("T1")
+track("T2")
+track("T3")
 track("T4")
 track("T5")
+track("T6")
+track("T7")
+track("T8")
+track("T9")
+switch("SW1")
+switch("SW2")
 station("S1")
+station("S2")
 freight("F1")
- 
+freight("F2")
+
+# top loop
+connection(T1.endTwo, T2.endTwo)
+connection(SW1.left, T1.endOne)
+connection(SW1.right, T2.endOne)
+connection(SW1.base, T3.endOne)
+
 # main line
+connection(T3.endTwo, S1.output)
 connection(S1.input, F1.endOne)
 connection(F1.endTwo, T4.endOne)
 connection(T4.endTwo, T5.endOne)
- 
+connection(T5.endTwo, T6.endOne)
+connection(T6.endTwo, F2.endOne)
+connection(F2.endTwo, S2.input)
+connection(S2.output, T7.endOne)
+
+# bottom loop
+connection(T7.endTwo, SW2.base)
+connection(SW2.left, T8.endOne)
+connection(SW2.right, T9.endOne)
+connection(T8.endTwo, T9.endTwo)
+
 # oreTrain placement
 placement(oreTrain, T5, T5.endOne)
- 
+
 # oreTrain timetable
 timetable(oreTrain, 10, S1)
+timetable(oreTrain, 20, S2)
 ```
  
 ## How it works

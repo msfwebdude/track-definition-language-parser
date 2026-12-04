@@ -87,20 +87,33 @@ class TrackNodes {
             case 'connection':
               // connection must have two elements
               if (argArray.length == 2) {
-                let endOne = { text: argArray[0] };
-                let endTwo = { text: argArray[1] };
+                let endOne        = { text: argArray[0] };
+                let endTwo        = { text: argArray[1] };
+                let elementsExist = true;
 
-                // connection elements must exist in layout elements
                 [ endOne.element, endOne.ending ] = endOne.text.split('.');
                 [ endTwo.element, endTwo.ending ] = endTwo.text.split('.');
 
-                if (endOne.element && endOne.ending && endTwo.element && endTwo.ending) {
-                  let generatedId = ('00000000' + parseInt(Math.random() * 1e+10).toString(16)).slice(-8);
-                  this.layoutElements[generatedId] = { 
-                    name:       `Connection from ${endOne.ending} on ${endOne.element} to ${endTwo.ending} on ${endTwo.element}`,
-                    type:       operator,
-                    lineNumber: lineIndex + 1,
-                  };                  
+                // connection elements must exist in layout elements
+                if (!(endOne.element in this.layoutElements)) {
+                  recordError(`Syntax error, line number ${lineIndex + 1}, could not make connection on end one, could not find element ${endOne.element}`);  
+                  elementsExist = false;
+                }
+                if (!(endTwo.element in this.layoutElements)) {
+                  recordError(`Syntax error, line number ${lineIndex + 1}, could not make connection on end two, could not find element ${endTwo.element}`);  
+                  elementsExist = false;
+                }
+
+
+                if (endOne.element && endOne.ending && endTwo.element && endTwo.ending ) {
+                  if (elementsExist) {
+                    let generatedId = ('00000000' + parseInt(Math.random() * 1e+10).toString(16)).slice(-8);
+                    this.layoutElements[generatedId] = { 
+                      name:       `Connection from ${endOne.ending} on ${endOne.element} to ${endTwo.ending} on ${endTwo.element}`,
+                      type:       operator,
+                      lineNumber: lineIndex + 1,
+                    };   
+                  }
                 }
                 else {
                   recordError(`Syntax error, line number ${lineIndex + 1}, malformed arguments, two arguments required for connection`);  

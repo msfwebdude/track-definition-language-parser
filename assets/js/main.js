@@ -1,7 +1,9 @@
 class TrackNodes {
   constructor() {
+    this.errors            = [];
     this.commentPrefix     = '#';
     this.layoutElements    = {};
+    this.layoutConnections = [];
     this.logOutputElement  = document.getElementById('logOutput');
     this.elementListUL     = document.getElementById('elementList');
     this.identifierPattern = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -9,8 +11,18 @@ class TrackNodes {
 
   parseTrackDefinition = (textArea) => {
 
-    let lines  = textArea.value.split('\n');
-    let errors = [];
+    let lines           = textArea.value.split('\n');
+    let connectionIndex = 0;
+
+    const TERMINATORS = {
+      "track":   ['endOne', 'endTwo'],
+      "freight": ['endOne', 'endTwo'],
+      "station": ['input',  'output'],
+      "switch":  ['base',   'left', 'right'],
+      "train":   []
+    };
+
+    this.errors         = [];
 
     let isArgumentFormattedWell = (argument) => {
       let nakedArgument = `${argument}`;
@@ -26,12 +38,13 @@ class TrackNodes {
       return true;
     };
     let recordError = (message) => {
-      errors.push(message);
+      this.errors.push(message);
       this.writeLogLine(message, true);
     };
 
     this.clearLog();
-    this.layoutElements = {};
+    this.layoutElements    = {};
+    this.layoutConnections = [];
 
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
       let line = lines[lineIndex].trim();
@@ -71,9 +84,10 @@ class TrackNodes {
               else {
                 if (isArgumentFormattedWell(singularArgument)) {
                   this.layoutElements[cleanedArgument] = { 
-                    name:       cleanedArgument,
-                    type:       operator,
-                    lineNumber: lineIndex + 1,
+                    name:        cleanedArgument,
+                    type:        operator,
+                    lineNumber:  lineIndex + 1,
+                    terminators: [...TERMINATORS[operator]]
                   };
                 }
                 else {
@@ -96,17 +110,29 @@ class TrackNodes {
 
                 // connection elements must exist in layout elements
                 if (!(endOne.element in this.layoutElements)) {
-                  recordError(`Syntax error, line number ${lineIndex + 1}, could not make connection on end one, could not find element ${endOne.element}`);  
+                  recordError(`Unknown name, line number ${lineIndex + 1}, could not make connection, could not find element ${endOne.text}`);  
                   elementsExist = false;
                 }
                 if (!(endTwo.element in this.layoutElements)) {
-                  recordError(`Syntax error, line number ${lineIndex + 1}, could not make connection on end two, could not find element ${endTwo.element}`);  
+                  recordError(`Unknown name, line number ${lineIndex + 1}, could not make connection, could not find element ${endTwo.text}`);  
                   elementsExist = false;
                 }
 
+                //TODO: check ending is a valid terminator
 
                 if (endOne.element && endOne.ending && endTwo.element && endTwo.ending ) {
                   if (elementsExist) {
+                    this.layoutConnections.push(
+                      {
+                        id:         connectionIndex,
+                        endOne,
+                        endTwo,
+                        lineNumber: lineIndex + 1
+                      }
+                    );
+                    connectionIndex++;
+                    
+                    // TODO: remove this section and update makeElementTree() 
                     let generatedId = ('00000000' + parseInt(Math.random() * 1e+10).toString(16)).slice(-8);
                     this.layoutElements[generatedId] = { 
                       name:       `Connection from ${endOne.ending} on ${endOne.element} to ${endTwo.ending} on ${endTwo.element}`,
@@ -126,7 +152,56 @@ class TrackNodes {
               break;
 
             case 'placement':
-              
+              if (argArray.length == 3) {
+                let train        = { text: argArray[0] };
+                let track        = { text: argArray[1] };
+                let pointingEnd  = { text: argArray[2] };
+                let elementsFine = true;
+
+                [ pointingEnd.element, pointingEnd.ending ] = pointingEnd.text.split('.');
+                
+                // elements must exist in layout elements
+                if (!(train.text in this.layoutElements)) {
+                  recordError(`Unknown train, line number ${lineIndex + 1}, could not find train ${train.text}`);  
+                  elementsFine = false;
+                }
+                if (!(track.text in this.layoutElements)) {
+                  recordError(`Unknown track, line number ${lineIndex + 1}, could not find track ${track.text}`);  
+                  elementsFine = false;
+                }
+                if (this.layoutElements[train.text]) {
+                  if (this.layoutElements[train.text].type != 'train') {
+                    recordError(`Unknown train, line number ${lineIndex + 1}, ${train.text} is not a defined train`);  
+                    elementsFine = false;
+                  }
+                }
+                if (this.layoutElements[track.text]) {
+                  if (this.layoutElements[track.text].type != 'track') {
+                    recordError(`Unknown track, line number ${lineIndex + 1}, ${track.text} is not a defined track`);  
+                    elementsFine = false;
+                  }
+                  if (this.layoutElements[track.text].terminators.indexOf(pointingEnd.ending) == -1){
+                    recordError(`Unknown track ending, line number ${lineIndex + 1}, ${track.text} does not have an end of ${pointingEnd.ending}`);  
+                    elementsFine = false;
+                  }
+                  if (track.text != pointingEnd.element) {
+                    recordError(`Mismatch track and pointing direction, line number ${lineIndex + 1}, ${pointingEnd.text} is not an end of ${track.text}`);  
+                    elementsFine = false;
+                  }
+                }
+
+                if (elementsFine) {
+                  let generatedId = ('00000000' + parseInt(Math.random() * 1e+10).toString(16)).slice(-8);
+                  this.layoutElements[generatedId] = { 
+                    name:       `Train on track ${track.text} facing ${pointingEnd.text}`,
+                    type:       operator,
+                    lineNumber: lineIndex + 1,
+                  };   
+                }
+              }
+              else {
+                recordError(`Syntax error, line number ${lineIndex + 1}, malformed arguments, three arguments required for placement`);
+              }
               break;
 
             case 'timetable':
@@ -178,6 +253,27 @@ class TrackNodes {
 
       this.elementListUL.append(listItemElement);
     };
+
+    // error is first section with special red header
+    if (this.errors.length > 0) {
+      let listItemElement = document.createElement('li');
+
+      listItemElement.className        = 'li-element-header';
+      listItemElement.textContent      = `Errors (${this.errors.length})`;
+      listItemElement.style.fontWeight = 'bold';
+      listItemElement.style.color      = '#9933CC';
+
+      this.elementListUL.append(listItemElement);
+
+      for (let errorIndex = 0; errorIndex < this.errors.length; errorIndex++) {
+        let error                = this.errors[errorIndex];
+        let errorElement         = getElementForName(error);
+
+        errorElement.style.color = 'red';
+
+        this.elementListUL.append(errorElement);
+      }
+    }
 
     let trains      = filterObjectByType('train');
     let tracks      = filterObjectByType('track');

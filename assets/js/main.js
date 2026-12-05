@@ -50,7 +50,8 @@ class TrackNodes {
     this.elementListPanel  = {};
 
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-      let line = lines[lineIndex].trim();
+      let line       = lines[lineIndex].trim();
+      let lineNumber = lineIndex + 1;
       
       // skip comment and blank lines
       if (!(line == '' || line.startsWith(this.commentPrefix))) {
@@ -82,7 +83,7 @@ class TrackNodes {
 
               if (cleanedArgument in this.layoutElements) {
                 let priorElement = this.layoutElements[cleanedArgument];
-                recordError(`Duplicate name, line number ${lineIndex + 1}, ${cleanedArgument} was already declared as a ${priorElement.type} on line ${priorElement.lineNumber}`);
+                recordError(`Duplicate name, line number ${lineNumber}, ${cleanedArgument} was already declared as a ${priorElement.type} on line ${priorElement.lineNumber}`);
               }
               else {
                 if (isArgumentFormattedWell(singularArgument)) {
@@ -90,15 +91,26 @@ class TrackNodes {
                     name:        cleanedArgument,
                     type:        operator,
                   };
+                  
+                  let terminators = [...TERMINATORS[operator]];
                   this.layoutElements[cleanedArgument] = { 
                     name:        cleanedArgument,
                     type:        operator,
-                    lineNumber:  lineIndex + 1,
-                    terminators: [...TERMINATORS[operator]]
+                    lineNumber:  lineNumber,
+                    terminators,
+                    connections: {},
                   };
+                  for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
+                    let terminator = terminators[terminatorIndex];
+                    this.layoutElements[cleanedArgument].connections[terminator] = {
+                      connectedToElement: null,
+                      connectedToEnding:  null,
+                      lineNumber: 
+                    };
+                  }
                 }
                 else {
-                  recordError(`Syntax error, line number ${lineIndex + 1}, malformed argument, bad quotes or name`);
+                  recordError(`Syntax error, line number ${lineNumber}, malformed argument, bad quotes or name`);
                 }
               }
 
@@ -114,12 +126,12 @@ class TrackNodes {
 
                 // check end one for valid identifier pattern
                 if (!this.endIdentifierPattern.test(endOne.text)) {
-                  recordError(`Syntax error, line number ${lineIndex + 1}, ${endOne.text} is not a valid end, expected element.end like T5.endOne`);
+                  recordError(`Syntax error, line number ${lineNumber}, ${endOne.text} is not a valid end, expected element.end like T5.endOne`);
                   endRegexValid = false;
                 }
                 // check end two for valid identifier pattern
                 if (!this.endIdentifierPattern.test(endTwo.text)) {
-                  recordError(`Syntax error, line number ${lineIndex + 1}, ${endTwo.text} is not a valid end, expected element.end like T5.endOne`);
+                  recordError(`Syntax error, line number ${lineNumber}, ${endTwo.text} is not a valid end, expected element.end like T5.endOne`);
                   endRegexValid = false;
                 }
 
@@ -131,31 +143,36 @@ class TrackNodes {
 
                   // connection elements for end one must exist in layout elements
                   if (!(endOne.element in this.layoutElements)) {
-                    recordError(`Unknown name, line number ${lineIndex + 1}, could not make connection, could not find element ${endOne.text}`);  
+                    recordError(`Unknown name, line number ${lineNumber}, could not make connection, could not find element ${endOne.text}`);  
                     elementsFine = false;
                   }
                   // connection elements for end two must exist in layout elements
                   if (!(endTwo.element in this.layoutElements)) {
-                    recordError(`Unknown name, line number ${lineIndex + 1}, could not make connection, could not find element ${endTwo.text}`);  
+                    recordError(`Unknown name, line number ${lineNumber}, could not make connection, could not find element ${endTwo.text}`);  
                     elementsFine = false;
                   }
 
                   // check ending one is a valid terminator
                   if (this.layoutElements[endOne.element]) {
                     if (this.layoutElements[endOne.element].terminators.indexOf(endOne.ending) == -1){
-                      recordError(`Unknown connection ending, line number ${lineIndex + 1}, ${endOne.element} does not have an end of ${endOne.ending}`);  
+                      recordError(`Unknown connection ending, line number ${lineNumber}, ${endOne.element} does not have an end of ${endOne.ending}`);  
                       elementsFine = false;
                     }
                   }
                   // check ending two is a valid terminator
                   if (this.layoutElements[endTwo.element]) {
                     if (this.layoutElements[endTwo.element].terminators.indexOf(endTwo.ending) == -1){
-                      recordError(`Unknown connection ending, line number ${lineIndex + 1}, ${endTwo.element} does not have an end of ${endTwo.ending}`);  
+                      recordError(`Unknown connection ending, line number ${lineNumber}, ${endTwo.element} does not have an end of ${endTwo.ending}`);  
                       elementsFine = false;
                     }
                   }
 
-                  //TODO: check ending one element is not the same as ending two element
+                  // check ending one element is not the same as ending two element
+                  if (endOne.text == endTwo.text) {
+                    recordError(`Connection invalid, line number ${lineNumber}, cannot connect to oneself`);  
+                    elementsFine = false;
+                  }
+
                   //TODO: check ending one terminator is not already connected 
                   //TODO: check ending two terminator is not already connected 
 
@@ -166,7 +183,7 @@ class TrackNodes {
                           id:         connectionIndex,
                           endOne,
                           endTwo,
-                          lineNumber: lineIndex + 1
+                          lineNumber: lineNumber
                         }
                       );
                       connectionIndex++;
@@ -180,12 +197,12 @@ class TrackNodes {
                     }
                   }
                   else {
-                    recordError(`Syntax error, line number ${lineIndex + 1}, malformed arguments, two arguments required for connection`);  
+                    recordError(`Syntax error, line number ${lineNumber}, malformed arguments, two arguments required for connection`);  
                   }
                 }
               }
               else {
-                recordError(`Syntax error, line number ${lineIndex + 1}, malformed arguments, two arguments required for connection`);
+                recordError(`Syntax error, line number ${lineNumber}, malformed arguments, two arguments required for connection`);
               }
 
               break;
@@ -199,32 +216,37 @@ class TrackNodes {
 
                 [ pointingEnd.element, pointingEnd.ending ] = pointingEnd.text.split('.');
                 
-                // elements must exist in layout elements
+                // train must exist in layout elements
                 if (!(train.text in this.layoutElements)) {
-                  recordError(`Unknown train, line number ${lineIndex + 1}, could not find train ${train.text}`);  
+                  recordError(`Unknown train, line number ${lineNumber}, could not find train ${train.text}`);  
                   elementsFine = false;
                 }
+                // track must exist in layout elements
                 if (!(track.text in this.layoutElements)) {
-                  recordError(`Unknown track, line number ${lineIndex + 1}, could not find track ${track.text}`);  
+                  recordError(`Unknown track, line number ${lineNumber}, could not find track ${track.text}`);  
                   elementsFine = false;
                 }
+                // train must of type train
                 if (this.layoutElements[train.text]) {
                   if (this.layoutElements[train.text].type != 'train') {
-                    recordError(`Unknown train, line number ${lineIndex + 1}, ${train.text} is not a defined train`);  
+                    recordError(`Unknown train, line number ${lineNumber}, ${train.text} is not a defined train`);  
                     elementsFine = false;
                   }
                 }
                 if (this.layoutElements[track.text]) {
+                  // track must be of type track
                   if (this.layoutElements[track.text].type != 'track') {
-                    recordError(`Unknown track, line number ${lineIndex + 1}, ${track.text} is not a defined track`);  
+                    recordError(`Unknown track, line number ${lineNumber}, ${track.text} is not a defined track`);  
                     elementsFine = false;
                   }
+                  // track terminator must exist
                   if (this.layoutElements[track.text].terminators.indexOf(pointingEnd.ending) == -1){
-                    recordError(`Unknown track ending, line number ${lineIndex + 1}, ${track.text} does not have an end of ${pointingEnd.ending}`);  
+                    recordError(`Unknown track ending, line number ${lineNumber}, ${track.text} does not have an end of ${pointingEnd.ending}`);  
                     elementsFine = false;
                   }
+                  // track pointing end must exist
                   if (track.text != pointingEnd.element) {
-                    recordError(`Mismatch track and pointing direction, line number ${lineIndex + 1}, ${pointingEnd.text} is not an end of ${track.text}`);  
+                    recordError(`Mismatch track and pointing direction, line number ${lineNumber}, ${pointingEnd.text} is not an end of ${track.text}`);  
                     elementsFine = false;
                   }
                 }
@@ -237,7 +259,7 @@ class TrackNodes {
                 }
               }
               else {
-                recordError(`Syntax error, line number ${lineIndex + 1}, malformed arguments, three arguments required for placement`);
+                recordError(`Syntax error, line number ${lineNumber}, malformed arguments, three arguments required for placement`);
               }
               break;
 
@@ -246,13 +268,13 @@ class TrackNodes {
               break;
           
             default:
-              recordError(`Syntax error, line number ${lineIndex + 1}, unknown action: ${operator}`);
+              recordError(`Syntax error, line number ${lineNumber}, unknown action: ${operator}`);
               break;
           }
 
         }
         else {
-          recordError(`Syntax error, line number ${lineIndex + 1}, malformed statement, missing parenthesis`);
+          recordError(`Syntax error, line number ${lineNumber}, malformed statement, missing parenthesis`);
         }
       }
     }

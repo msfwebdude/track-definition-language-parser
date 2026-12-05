@@ -137,7 +137,9 @@ From there, a search starts from the train's position and spreads through every 
  
 - [x] Page layout with definition, elements and log panels
 - [x] Reading lines and listing elements by type
-- [ ] Connections, placements and timetables
+- [x] Connections
+- [x] Placements
+- [ ] timetables
 - [ ] Error reporting with line numbers
 - [ ] Reachability check for each timetable leg
 - [ ] Shortest routes with Dijkstra's algorithm

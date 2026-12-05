@@ -85,13 +85,15 @@ class TrackNodes {
               }
               else {
                 if (isArgumentFormattedWell(singularArgument)) {
+                  let terminators = [...TERMINATORS[operator]];
+
+                  // add element to panel
                   this.elementListPanel[cleanedArgument] = { 
                     name:        cleanedArgument,
                     type:        operator,
                   };
                   
                   // add object
-                  let terminators = [...TERMINATORS[operator]];
                   this.layoutElements[cleanedArgument] = { 
                     name:        cleanedArgument,
                     type:        operator,
@@ -99,6 +101,13 @@ class TrackNodes {
                     terminators: terminators,
                     connections: {},
                   };
+
+                  // special case for train
+                  if (operator == 'train') {
+                    let train = this.layoutElements[cleanedArgument];
+                    train.placement = null;
+                    train.timetable = [];
+                  }
 
                   // add terminator connections to object
                   for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
@@ -173,7 +182,6 @@ class TrackNodes {
                     recordError(`Connection invalid, line number ${lineNumber}, cannot connect to oneself`);  
                     elementsFine = false;
                   }
-              
 
                   if (elementsFine) {
                     // check ending one terminator is not already connected 
@@ -234,10 +242,15 @@ class TrackNodes {
                   recordError(`Unknown track, line number ${lineNumber}, could not find track ${track.text}`);  
                   elementsFine = false;
                 }
-                // train must of type train
                 if (this.layoutElements[train.text]) {
+                  // train must of type train
                   if (this.layoutElements[train.text].type != 'train') {
                     recordError(`Unknown train, line number ${lineNumber}, ${train.text} is not a defined train`);  
+                    elementsFine = false;
+                  }
+                  // check that train had not already been placed (train.placement == null)
+                  if (this.layoutElements[train.text].placement != null) {
+                    recordError(`Train already placed, line number ${lineNumber}, ${train.text} was already placed on ${this.layoutElements[train.text].placement.trackElement} facing ${this.layoutElements[train.text].placement.trackElement}.${this.layoutElements[train.text].placement.facingEnding} on line ${this.layoutElements[train.text].placement.lineNumber}`);
                     elementsFine = false;
                   }
                 }
@@ -261,9 +274,15 @@ class TrackNodes {
 
                 if (elementsFine) {
                   this.elementListPanel[line.replace(/[^a-zA-Z0-9]/g, '')] = { 
-                    name:       `Train on track ${track.text} facing ${pointingEnd.text}`,
-                    type:        operator,
+                    name: `Train on track ${track.text} facing ${pointingEnd.text}`,
+                    type: operator,
                   };  
+
+                  this.layoutElements[train.text].placement = {
+                    trackElement: track.text,
+                    facingEnding: pointingEnd.ending,
+                    lineNumber:   lineNumber,                    
+                  };
                 }
               }
               else {
@@ -272,7 +291,15 @@ class TrackNodes {
               break;
 
             case 'timetable':
-              
+              // TODO: check there are exactly three arguments
+              // TODO: check that train exists
+              // TODO: check that train is of type train
+              // TODO: check that sort order is a whole number
+              // TODO: check that sort order is not already used by this train
+              // TODO: check that station exists
+              // TODO: check that station is of type station
+              // TODO: add stop to train.timetable with its line number
+            
               break;
           
             default:
@@ -286,6 +313,12 @@ class TrackNodes {
         }
       }
     }
+
+    // after the loop
+    // TODO: sort each train's timetable by sort order
+    // TODO: decide on trains with stops but no placement, or a placement but no stops
+    // TODO: decide on a timetable with only one stop
+    // TODO: decide on the same station twice in a row  
 
     this.makeElementTree();
 

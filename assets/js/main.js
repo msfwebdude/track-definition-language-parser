@@ -3,7 +3,6 @@ class TrackNodes {
     this.errors               = [];
     this.commentPrefix        = '#';
     this.layoutElements       = {};
-    this.layoutConnections    = [];
     this.elementListPanel     = {};
     this.logOutputElement     = document.getElementById('logOutput');
     this.elementListUL        = document.getElementById('elementList');
@@ -45,9 +44,8 @@ class TrackNodes {
     };
 
     this.clearLog();
-    this.layoutElements    = {};
-    this.layoutConnections = [];
-    this.elementListPanel  = {};
+    this.layoutElements   = {};
+    this.elementListPanel = {};
 
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
       let line       = lines[lineIndex].trim();
@@ -92,20 +90,23 @@ class TrackNodes {
                     type:        operator,
                   };
                   
+                  // add object
                   let terminators = [...TERMINATORS[operator]];
                   this.layoutElements[cleanedArgument] = { 
                     name:        cleanedArgument,
                     type:        operator,
                     lineNumber:  lineNumber,
-                    terminators,
+                    terminators: terminators,
                     connections: {},
                   };
+
+                  // add terminator connections to object
                   for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
                     let terminator = terminators[terminatorIndex];
                     this.layoutElements[cleanedArgument].connections[terminator] = {
                       connectedToElement: null,
                       connectedToEnding:  null,
-                      lineNumber: 
+                      lineNumber:         lineNumber,
                     };
                   }
                 }
@@ -172,32 +173,39 @@ class TrackNodes {
                     recordError(`Connection invalid, line number ${lineNumber}, cannot connect to oneself`);  
                     elementsFine = false;
                   }
+              
 
-                  //TODO: check ending one terminator is not already connected 
-                  //TODO: check ending two terminator is not already connected 
+                  if (elementsFine) {
+                    // check ending one terminator is not already connected 
+                    let endOneElementConnection = this.layoutElements[endOne.element].connections[endOne.ending];
+                    if (endOneElementConnection.connectedToElement != null) {
+                      recordError(`End already connected, line number ${lineNumber}, ${endOne.text} is already connected to ${endOneElementConnection.connectedToElement}.${endOneElementConnection.connectedToEnding} on line ${endOneElementConnection.lineNumber}`);
+                      elementsFine = false;
+                    }
+                    // check ending two terminator is not already connected 
+                    let endTwoElementConnection = this.layoutElements[endTwo.element].connections[endTwo.ending];
+                    if (endTwoElementConnection.connectedToElement != null) {
+                      recordError(`End already connected, line number ${lineNumber}, ${endTwo.text} is already connected to ${endTwoElementConnection.connectedToElement}.${endTwoElementConnection.connectedToEnding} on line ${endTwoElementConnection.lineNumber}`);
+                      elementsFine = false;
+                    }    
 
-                  if (endOne.element && endOne.ending && endTwo.element && endTwo.ending ) {
                     if (elementsFine) {
-                      this.layoutConnections.push(
-                        {
-                          id:         connectionIndex,
-                          endOne,
-                          endTwo,
-                          lineNumber: lineNumber
-                        }
-                      );
-                      connectionIndex++;
-
-                      
                       this.elementListPanel[`connection${connectionIndex}`] = { 
                         name: `Connection from ${endOne.ending} on ${endOne.element} to ${endTwo.ending} on ${endTwo.element}`,
                         type: operator,
                       };
-                      
+
+                      // connect element ending one to element ending two
+                      endOneElementConnection.connectedToElement = endTwo.element;
+                      endOneElementConnection.connectedToEnding  = endTwo.ending;
+                      endOneElementConnection.lineNumber         = lineNumber;
+                      // connect element ending two to element ending one
+                      endTwoElementConnection.connectedToElement = endOne.element;
+                      endTwoElementConnection.connectedToEnding  = endOne.ending;
+                      endTwoElementConnection.lineNumber         = lineNumber;
+
+                      connectionIndex++;
                     }
-                  }
-                  else {
-                    recordError(`Syntax error, line number ${lineNumber}, malformed arguments, two arguments required for connection`);  
                   }
                 }
               }

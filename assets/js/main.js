@@ -126,7 +126,6 @@ class TrackNodes {
 
               break;
 
-
             case 'connection':
               // connection must have two elements
               if (argArray.length == 2) {
@@ -291,14 +290,70 @@ class TrackNodes {
               break;
 
             case 'timetable':
-              // TODO: check there are exactly three arguments
-              // TODO: check that train exists
-              // TODO: check that train is of type train
-              // TODO: check that sort order is a whole number
-              // TODO: check that sort order is not already used by this train
-              // TODO: check that station exists
-              // TODO: check that station is of type station
-              // TODO: add stop to train.timetable with its line number
+              // check there are exactly three arguments
+              if (argArray.length == 3) {
+
+                let train        = { text: argArray[0] };
+                let sortOrder    = { text: argArray[1], number: Number(argArray[1]) };
+                let station      = { text: argArray[2] };
+                let elementsFine = true;
+
+                
+                // check that train exists
+                if (!(train.text in this.layoutElements)) {
+                  recordError(`Unknown train, line number ${lineNumber}, could not find train ${train.text}`);  
+                  elementsFine = false;
+                }
+                if (this.layoutElements[train.text]) {
+                  // train must of type train
+                  if (this.layoutElements[train.text].type != 'train') {
+                    recordError(`Unknown train, line number ${lineNumber}, ${train.text} is not a defined train`);  
+                    elementsFine = false;
+                  }
+                }
+
+                // check that sort order is a whole number
+                if (!(/^[0-9]+$/.test(sortOrder.text))) {
+                  recordError(`Syntax error, line number ${lineNumber}, ${sortOrder.text} is not a whole number`);  
+                  elementsFine = false;
+                }
+
+                // check that sort order is not already used by this train
+                let existingSortTimeTableElement = this.layoutElements[train.text].timetable.findIndex(e => e.sortOrder == sortOrder.number);
+                if (existingSortTimeTableElement != -1){
+                  let existingTimetableElement = this.layoutElements[train.text].timetable[existingSortTimeTableElement];
+                  recordError(`Duplicate sort order, line number ${lineNumber}, ${train.text} already has stop ${sortOrder.text} at ${existingTimetableElement.stationElement} on line ${existingTimetableElement.lineNumber }`);  
+                  elementsFine = false;
+                }
+
+                // check that station exists
+                if (!(station.text in this.layoutElements)) {
+                  recordError(`Unknown station, line number ${lineNumber}, could not find station ${station.text}`);  
+                  elementsFine = false;
+                }
+                if (this.layoutElements[station.text]) {
+                  // station must of type station
+                  if (this.layoutElements[station.text].type != 'station') {
+                    recordError(`Unknown station, line number ${lineNumber}, ${station.text} is not a defined station`);  
+                    elementsFine = false;
+                  }
+                }
+
+                if (elementsFine) {
+                  // add stop to train.timetable with its line number
+                  this.layoutElements[train.text].timetable.push(
+                    {
+                      sortOrder:      sortOrder.number,
+                      stationElement: station.text,
+                      lineNumber:     lineNumber,                    
+                    }
+                  );
+                }
+
+              }
+              else {
+                recordError(`Syntax error, line number ${lineNumber}, malformed arguments, three arguments required for placement`);
+              }
             
               break;
           

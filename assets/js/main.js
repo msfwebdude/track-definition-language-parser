@@ -310,6 +310,14 @@ class TrackNodes {
                     recordError(`Unknown train, line number ${lineNumber}, ${train.text} is not a defined train`);  
                     elementsFine = false;
                   }
+                  
+                  // check that sort order is not already used by this train
+                  let existingSortTimeTableElement = this.layoutElements[train.text].timetable.findIndex(e => e.sortOrder == sortOrder.number);
+                  if (existingSortTimeTableElement != -1){
+                    let existingTimetableElement = this.layoutElements[train.text].timetable[existingSortTimeTableElement];
+                    recordError(`Duplicate sort order, line number ${lineNumber}, ${train.text} already has stop ${sortOrder.text} at ${existingTimetableElement.stationElement} on line ${existingTimetableElement.lineNumber }`);  
+                    elementsFine = false;
+                  }
                 }
 
                 // check that sort order is a whole number
@@ -318,13 +326,6 @@ class TrackNodes {
                   elementsFine = false;
                 }
 
-                // check that sort order is not already used by this train
-                let existingSortTimeTableElement = this.layoutElements[train.text].timetable.findIndex(e => e.sortOrder == sortOrder.number);
-                if (existingSortTimeTableElement != -1){
-                  let existingTimetableElement = this.layoutElements[train.text].timetable[existingSortTimeTableElement];
-                  recordError(`Duplicate sort order, line number ${lineNumber}, ${train.text} already has stop ${sortOrder.text} at ${existingTimetableElement.stationElement} on line ${existingTimetableElement.lineNumber }`);  
-                  elementsFine = false;
-                }
 
                 // check that station exists
                 if (!(station.text in this.layoutElements)) {
@@ -352,7 +353,7 @@ class TrackNodes {
 
               }
               else {
-                recordError(`Syntax error, line number ${lineNumber}, malformed arguments, three arguments required for placement`);
+                recordError(`Syntax error, line number ${lineNumber}, malformed arguments, three arguments required for timetable`);
               }
             
               break;

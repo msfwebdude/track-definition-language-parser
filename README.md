@@ -4,6 +4,8 @@ A small browser playground for exploring how a train network decides whether a s
  
 You describe a track layout in a simple text language, and the page reads it, lists the pieces, and logs what it finds. Eventually it will tell you whether each train can actually complete its timetable.
  
+**Try it live:** [msfwebdude.github.io/track-definition-language-parser](https://msfwebdude.github.io/track-definition-language-parser/)
+ 
 ## Inspiration
  
 In Satisfactory, freight trains run on a timetable, an ordered list of stations they loop through forever. Lay the track out wrong and you get the dreaded **"station unreachable"** message, even when the track is clearly connected.
@@ -149,7 +151,7 @@ From there, a search starts from the train's position and spreads through every 
  
 ## Running it
  
-It's plain HTML, CSS and JavaScript, with no build step and no dependencies. Open `index.html` in a browser, or serve the folder with something like VSCode's Live Server.
+It's plain HTML, CSS and JavaScript, with no build step and no dependencies. The live version is hosted on [GitHub Pages](https://msfwebdude.github.io/track-definition-language-parser/) and republishes on every push to `main`. To run it locally, open `index.html` in a browser, or serve the folder with something like VSCode's Live Server.
  
 ## Project layout
  

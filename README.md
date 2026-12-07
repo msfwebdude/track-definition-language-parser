@@ -49,7 +49,7 @@ One statement per line, with arguments in parentheses.
 | Statement | Purpose |
 | --- | --- |
 | `train("name")` | Declares a train |
-| `track("name")` | Declares a piece of track |
+| `track("name", length)` | Declares a piece of track |
 | `switch("name")` | Declares a switch |
 | `station("name")` | Declares a station |
 | `freight("name")` | Declares a freight platform |
@@ -78,15 +78,15 @@ A few rules:
 # elements
 train("oreTrain")
 
-track("T1")
-track("T2")
-track("T3")
-track("T4")
-track("T5")
-track("T6")
-track("T7")
-track("T8")
-track("T9")
+track("T1", 23)
+track("T2", 40)
+track("T3", 8)
+track("T4", 24)
+track("T5", 38)
+track("T6", 8)
+track("T7", 16)
+track("T8", 32)
+track("T9", 21)
 switch("SW1")
 switch("SW2")
 station("S1")

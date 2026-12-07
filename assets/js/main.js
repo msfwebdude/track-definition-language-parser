@@ -1,13 +1,15 @@
 class TrackNodes {
   constructor() {
-    this.errors               = [];
-    this.commentPrefix        = '#';
-    this.layoutElements       = {};
-    this.elementListPanel     = {};
-    this.logOutputElement     = document.getElementById('logOutput');
-    this.elementListUL        = document.getElementById('elementList');
-    this.identifierPattern    = /^[A-Za-z][A-Za-z0-9_]*$/;
-    this.endIdentifierPattern = /^[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_]*$/;
+    this.errors                = [];
+    this.commentPrefix         = '#';
+    this.layoutElements        = {};
+    this.elementListPanel      = {};
+    this.logOutputElement      = document.getElementById('logOutput');
+    this.elementListUL         = document.getElementById('elementList');
+    this.wholeNumberPattern    = /^[0-9]+$/;
+    this.positiveNumberPattern = /^[0-9]+(\.[0-9]+)?$/;
+    this.identifierPattern     = /^[A-Za-z][A-Za-z0-9_]*$/;
+    this.endIdentifierPattern  = /^[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_]*$/;
   }
 
   parseTrackDefinition = (textArea) => {
@@ -22,6 +24,13 @@ class TrackNodes {
       "switch":  ['base',   'left', 'right'],
       "train":   []
     };
+    const DEFAULT_LENGTHS = {
+      "track":   1,
+      "freight": 16,
+      "station": 16,
+      "switch":  3,
+      "train":   0
+    };    
 
     this.errors         = [];
 
@@ -103,6 +112,7 @@ class TrackNodes {
                       lineNumber:  lineNumber,
                       terminators: terminators,
                       connections: {},
+                      length:      DEFAULT_LENGTHS[operator],
                     };
 
                     // special case for train
@@ -131,61 +141,74 @@ class TrackNodes {
 
             case 'track':
               if (argArray.length < 1 || argArray.length > 2 ) {
-                recordError(`Syntax error, line number ${lineNumber}, track takes one or two arguments, track("name", length) or track("name") which defaults to length of 1`);
+                recordError(`Syntax error, line number ${lineNumber}, track takes one or two arguments, track("name", length) or track("name") which defaults to length of ${DEFAULT_LENGTHS.track}`);
               }
               else {
                 let trackName        = argArray[0];
-                let trackLength      = 1;
+                let trackLength      = DEFAULT_LENGTHS.track;
                 let cleanedTrackName = trackName.replace(/"/gi, '');
+                let elementsFine     = true;
 
-                if (Number(argArray[1])) trackLength = Number(argArray[1]);
-
-                if ((argArray.length == 2 && !Number(argArray[1])) || (Number(argArray[1]) || -1) < 0) {
-                  recordError(`Syntax error, line number ${lineNumber}, ${argArray[1]} is not a valid length for track ${cleanedTrackName}, expected a positive number like 17 or 12.5`);
+                // check for well formatted argument
+                if (!isArgumentFormattedWell(trackName)) {
+                  recordError(`Syntax error, line number ${lineNumber}, malformed argument, bad quotes or name`);
+                  elementsFine = false;
                 }
-                else {
+
+                if (elementsFine) {
+                  if (argArray.length == 2) {
+                    // check for positive number length
+                    if (!(this.positiveNumberPattern.test(argArray[1]))) {
+                      recordError(`Syntax error, line number ${lineNumber}, ${argArray[1]} is not a valid length for track ${cleanedTrackName}, expected a positive number like 17 or 12.5`);
+                      elementsFine = false;
+                    }
+                    else {
+                      // check for non zero length
+                      if (Number(argArray[1]) <= 0) {
+                        recordError(`Zero length error, line number ${lineNumber}, ${argArray[1]} is not a valid length for track ${cleanedTrackName}, cannot be zero length, expected a positive number like 17 or 12.5`);
+                        elementsFine = false;                    
+                      }
+                      else {
+                        trackLength = Number(argArray[1]);
+                      }
+                    }
+                  }
+
+                  // check for duplicate name
                   if (cleanedTrackName in this.layoutElements) {
                     let priorElement = this.layoutElements[cleanedTrackName];
                     recordError(`Duplicate name, line number ${lineNumber}, ${cleanedTrackName} was already declared as a ${priorElement.type} on line ${priorElement.lineNumber}`);
+                    elementsFine = false;
                   }
-                  else {
-                    if (isArgumentFormattedWell(trackName)) {
-                      let terminators = [...TERMINATORS[operator]];
+                  
 
-                      // add element to panel
-                      this.elementListPanel[cleanedTrackName] = { 
-                        name: cleanedTrackName,
-                        type: operator,
+                  if (elementsFine) {
+                    let terminators = [...TERMINATORS[operator]];
+
+                    // add element to panel
+                    this.elementListPanel[cleanedTrackName] = { 
+                      name: cleanedTrackName,
+                      type: operator,
+                    };
+                    
+                    // add object
+                    this.layoutElements[cleanedTrackName] = { 
+                      name:        cleanedTrackName,
+                      type:        operator,
+                      lineNumber:  lineNumber,
+                      terminators: terminators,
+                      connections: {},
+                      length:      trackLength
+                    };
+
+                    // add terminator connections to object
+                    for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
+                      let terminator = terminators[terminatorIndex];
+                      this.layoutElements[cleanedTrackName].connections[terminator] = {
+                        connectedToElement: null,
+                        connectedToEnding:  null,
+                        lineNumber:         lineNumber,
                       };
-                      
-                      // add object
-                      this.layoutElements[cleanedTrackName] = { 
-                        name:        cleanedTrackName,
-                        type:        operator,
-                        lineNumber:  lineNumber,
-                        terminators: terminators,
-                        connections: {},
-                      };
-
-                      // special case for train
-                      if (operator == 'train') {
-                        let train = this.layoutElements[cleanedTrackName];
-                        train.placement = null;
-                        train.timetable = [];
-                      }
-
-                      // add terminator connections to object
-                      for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
-                        let terminator = terminators[terminatorIndex];
-                        this.layoutElements[cleanedTrackName].connections[terminator] = {
-                          connectedToElement: null,
-                          connectedToEnding:  null,
-                          lineNumber:         lineNumber,
-                        };
-                      }
-                    }
-                    else {
-                      recordError(`Syntax error, line number ${lineNumber}, malformed argument, bad quotes or name`);
                     }
                   }
                 }
@@ -387,7 +410,7 @@ class TrackNodes {
                 }
 
                 // check that sort order is a whole number
-                if (!(/^[0-9]+$/.test(sortOrder.text))) {
+                if (!(this.wholeNumberPattern.test(sortOrder.text))) {
                   recordError(`Syntax error, line number ${lineNumber}, ${sortOrder.text} is not a whole number`);  
                   elementsFine = false;
                 }

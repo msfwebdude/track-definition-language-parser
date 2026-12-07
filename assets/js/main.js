@@ -187,7 +187,7 @@ class TrackNodes {
 
                     // add element to panel
                     this.elementListPanel[cleanedTrackName] = { 
-                      name: cleanedTrackName,
+                      name: `${cleanedTrackName} with a length of ${trackLength}m`,
                       type: operator,
                     };
                     

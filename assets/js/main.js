@@ -74,56 +74,122 @@ class TrackNodes {
             case 'freight':
             case 'station':
             case 'switch':
-            case 'track':
             case 'train':
               let singularArgument = argArray[0];
               let cleanedArgument  = singularArgument.replace(/"/gi, '');
 
-              if (cleanedArgument in this.layoutElements) {
-                let priorElement = this.layoutElements[cleanedArgument];
-                recordError(`Duplicate name, line number ${lineNumber}, ${cleanedArgument} was already declared as a ${priorElement.type} on line ${priorElement.lineNumber}`);
+              if (argArray.length != 1) {
+                recordError(`Syntax error, line number ${lineNumber}, ${operator} takes one argument, a name like ${operator}("A1")`);
               }
               else {
-                if (isArgumentFormattedWell(singularArgument)) {
-                  let terminators = [...TERMINATORS[operator]];
-
-                  // add element to panel
-                  this.elementListPanel[cleanedArgument] = { 
-                    name:        cleanedArgument,
-                    type:        operator,
-                  };
-                  
-                  // add object
-                  this.layoutElements[cleanedArgument] = { 
-                    name:        cleanedArgument,
-                    type:        operator,
-                    lineNumber:  lineNumber,
-                    terminators: terminators,
-                    connections: {},
-                  };
-
-                  // special case for train
-                  if (operator == 'train') {
-                    let train = this.layoutElements[cleanedArgument];
-                    train.placement = null;
-                    train.timetable = [];
-                  }
-
-                  // add terminator connections to object
-                  for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
-                    let terminator = terminators[terminatorIndex];
-                    this.layoutElements[cleanedArgument].connections[terminator] = {
-                      connectedToElement: null,
-                      connectedToEnding:  null,
-                      lineNumber:         lineNumber,
-                    };
-                  }
+                if (cleanedArgument in this.layoutElements) {
+                  let priorElement = this.layoutElements[cleanedArgument];
+                  recordError(`Duplicate name, line number ${lineNumber}, ${cleanedArgument} was already declared as a ${priorElement.type} on line ${priorElement.lineNumber}`);
                 }
                 else {
-                  recordError(`Syntax error, line number ${lineNumber}, malformed argument, bad quotes or name`);
+                  if (isArgumentFormattedWell(singularArgument)) {
+                    let terminators = [...TERMINATORS[operator]];
+
+                    // add element to panel
+                    this.elementListPanel[cleanedArgument] = { 
+                      name:        cleanedArgument,
+                      type:        operator,
+                    };
+                    
+                    // add object
+                    this.layoutElements[cleanedArgument] = { 
+                      name:        cleanedArgument,
+                      type:        operator,
+                      lineNumber:  lineNumber,
+                      terminators: terminators,
+                      connections: {},
+                    };
+
+                    // special case for train
+                    if (operator == 'train') {
+                      let train = this.layoutElements[cleanedArgument];
+                      train.placement = null;
+                      train.timetable = [];
+                    }
+
+                    // add terminator connections to object
+                    for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
+                      let terminator = terminators[terminatorIndex];
+                      this.layoutElements[cleanedArgument].connections[terminator] = {
+                        connectedToElement: null,
+                        connectedToEnding:  null,
+                        lineNumber:         lineNumber,
+                      };
+                    }
+                  }
+                  else {
+                    recordError(`Syntax error, line number ${lineNumber}, malformed argument, bad quotes or name`);
+                  }
                 }
               }
+              break;
 
+            case 'track':
+              if (argArray.length < 1 || argArray.length > 2 ) {
+                recordError(`Syntax error, line number ${lineNumber}, track takes one or two arguments, track("name", length) or track("name") which defaults to length of 1`);
+              }
+              else {
+                let trackName        = argArray[0];
+                let trackLength      = 1;
+                let cleanedTrackName = trackName.replace(/"/gi, '');
+
+                if (Number(argArray[1])) trackLength = Number(argArray[1]);
+
+                if ((argArray.length == 2 && !Number(argArray[1])) || (Number(argArray[1]) || -1) < 0) {
+                  recordError(`Syntax error, line number ${lineNumber}, ${argArray[1]} is not a valid length for track ${cleanedTrackName}, expected a positive number like 17 or 12.5`);
+                }
+                else {
+                  if (cleanedTrackName in this.layoutElements) {
+                    let priorElement = this.layoutElements[cleanedTrackName];
+                    recordError(`Duplicate name, line number ${lineNumber}, ${cleanedTrackName} was already declared as a ${priorElement.type} on line ${priorElement.lineNumber}`);
+                  }
+                  else {
+                    if (isArgumentFormattedWell(trackName)) {
+                      let terminators = [...TERMINATORS[operator]];
+
+                      // add element to panel
+                      this.elementListPanel[cleanedTrackName] = { 
+                        name: cleanedTrackName,
+                        type: operator,
+                      };
+                      
+                      // add object
+                      this.layoutElements[cleanedTrackName] = { 
+                        name:        cleanedTrackName,
+                        type:        operator,
+                        lineNumber:  lineNumber,
+                        terminators: terminators,
+                        connections: {},
+                      };
+
+                      // special case for train
+                      if (operator == 'train') {
+                        let train = this.layoutElements[cleanedTrackName];
+                        train.placement = null;
+                        train.timetable = [];
+                      }
+
+                      // add terminator connections to object
+                      for (let terminatorIndex = 0; terminatorIndex < terminators.length; terminatorIndex++) {
+                        let terminator = terminators[terminatorIndex];
+                        this.layoutElements[cleanedTrackName].connections[terminator] = {
+                          connectedToElement: null,
+                          connectedToEnding:  null,
+                          lineNumber:         lineNumber,
+                        };
+                      }
+                    }
+                    else {
+                      recordError(`Syntax error, line number ${lineNumber}, malformed argument, bad quotes or name`);
+                    }
+                  }
+                }
+              }
               break;
 
             case 'connection':

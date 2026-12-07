@@ -49,7 +49,7 @@ One statement per line, with arguments in parentheses.
 | Statement | Purpose |
 | --- | --- |
 | `train("name")` | Declares a train |
-| `track("name", length)` | Declares a piece of track |
+| `track("name")` or `track("name", length)` | Declares a piece of track, with an optional length |
 | `switch("name")` | Declares a switch |
 | `station("name")` | Declares a station |
 | `freight("name")` | Declares a freight platform |
@@ -71,13 +71,15 @@ A few rules:
 - Lines starting with `#` are comments. Comments take up the whole line. Comments can also be added to the end of a definition.
 - Names use letters, digits and underscores, and start with a letter.
 - Timetable numbers only set the order. Spacing them out, like 10, 20, 30, leaves room to slip a stop in later.
+- Track length is optional and defaults to 1. It must be a positive number, and decimals like 12.5 are fine. Lengths are what Dijkstra's algorithm uses to find the shortest route.
+- Stations, freight platforms and switches will get a default length per type. With every length left at 1, the shortest route is simply the one with the fewest pieces.
  
 ### Example
  
 ```
 # elements
 train("oreTrain")
-
+ 
 track("T1", 23)
 track("T2", 40)
 track("T3", 8)
@@ -93,13 +95,13 @@ station("S1")
 station("S2")
 freight("F1")
 freight("F2")
-
+ 
 # top loop
 connection(T1.endTwo, T2.endTwo)
 connection(SW1.left, T1.endOne)
 connection(SW1.right, T2.endOne)
 connection(SW1.base, T3.endOne)
-
+ 
 # main line
 connection(T3.endTwo, S1.output)
 connection(S1.input, F1.endOne)
@@ -109,16 +111,16 @@ connection(T5.endTwo, T6.endOne)
 connection(T6.endTwo, F2.endOne)
 connection(F2.endTwo, S2.input)
 connection(S2.output, T7.endOne)
-
+ 
 # bottom loop
 connection(T7.endTwo, SW2.base)
 connection(SW2.left, T8.endOne)
 connection(SW2.right, T9.endOne)
 connection(T8.endTwo, T9.endTwo)
-
+ 
 # oreTrain placement
 placement(oreTrain, T5, T5.endOne)
-
+ 
 # oreTrain timetable
 timetable(oreTrain, 10, S1)
 timetable(oreTrain, 20, S2)
@@ -139,8 +141,9 @@ From there, a search starts from the train's position and spreads through every 
 - [x] Reading lines and listing elements by type
 - [x] Connections
 - [x] Placements
-- [ ] timetables
-- [ ] Error reporting with line numbers
+- [x] Error reporting with line numbers
+- [ ] Timetables (parsing done, sorting next)
+- [ ] Lengths for every piece (optional track length added)
 - [ ] Reachability check for each timetable leg
 - [ ] Shortest routes with Dijkstra's algorithm
  
@@ -151,8 +154,10 @@ It's plain HTML, CSS and JavaScript, with no build step and no dependencies. Ope
 ## Project layout
  
 ```
-train-nodes/
+track-definition-language-parser/
   index.html
+  README.md
+  LICENSE
   assets/
     css/style.css
     js/main.js

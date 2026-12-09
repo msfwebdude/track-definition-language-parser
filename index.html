@@ -17,56 +17,15 @@
     </header>
 
     <section class="panel definition-panel">
-      <h2 class="panel-title">Track Definition</h2>
-      <textarea id="trackDefinitionInput" spellcheck="false" onblur="trackNodes.parseTrackDefinition(this)">
-# elements
-train("oreTrain")
-
-track("T1", 23)
-track("T2", 40)
-track("T3", 8)
-track("T4", 24)
-track("T5", 38)
-track("T6", 8)
-track("T7", 16)
-track("T8", 32)
-track("T9", 21)
-switch("SW1")
-switch("SW2")
-station("S1")
-station("S2")
-freight("F1")
-freight("F2")
-
-# top loop
-connection(T1.endTwo, T2.endTwo)
-connection(SW1.left, T1.endOne)
-connection(SW1.right, T2.endOne)
-connection(SW1.base, T3.endOne)
-
-# main line
-connection(T3.endTwo, S1.output)
-connection(S1.input, F1.endOne)
-connection(F1.endTwo, T4.endOne)
-connection(T4.endTwo, T5.endOne)
-connection(T5.endTwo, T6.endOne)
-connection(T6.endTwo, F2.endOne)
-connection(F2.endTwo, S2.input)
-connection(S2.output, T7.endOne)
-
-# bottom loop
-connection(T7.endTwo, SW2.base)
-connection(SW2.left, T8.endOne)
-connection(SW2.right, T9.endOne)
-connection(T8.endTwo, T9.endTwo)
-
-# oreTrain placement
-placement(oreTrain, T5, T5.endOne)
-
-# oreTrain timetable
-timetable(oreTrain, 10, S1)
-timetable(oreTrain, 20, S2)
-</textarea>
+      <div class="panel-header">
+        <h2 class="panel-title">Track Definition</h2>
+        <div class="panel-actions">
+          <button type="button" class="panel-button" id="loadExampleButton" onclick="trackNodes.loadExampleTrack()">Load Example Track →</button>
+          <button type="button" class="panel-button" id="parseDefinitionButton" onclick="trackNodes.parseTrackDefinition()">Parse Track Definition ⇶</button>
+          <button type="button" class="panel-button panel-button-primary" id="simulateTrackButton" onclick="trackNodes.simulate()">Simulate Track ▶︎</button>
+        </div>
+      </div>
+      <textarea id="trackDefinitionInput" spellcheck="false" onblur="" placeholder="Write a track definition, or load the example track →"></textarea>
     </section>
 
     <section class="panel elements-panel">
@@ -81,8 +40,5 @@ timetable(oreTrain, 20, S2)
     </section>
 
   </div>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => { trackNodes.parseTrackDefinition(self.trackDefinitionInput) });
-  </script>
 </body>
 </html>

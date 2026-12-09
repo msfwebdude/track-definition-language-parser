@@ -1,6 +1,7 @@
 class TrackNodes {
   constructor() {
     this.errors                = [];
+    this.trackStatuses         = [];
     this.commentPrefix         = '#';
     this.layoutElements        = {};
     this.elementListPanel      = {};
@@ -29,9 +30,9 @@ class TrackNodes {
     return this.filterObjectByType(this.elementListPanel, type);
   };
 
-  parseTrackDefinition = (textArea) => {
+  parseTrackDefinition = () => {
 
-    let lines           = textArea.value.split('\n');
+    let lines           = self.trackDefinitionInput.value.split('\n');
     let connectionIndex = 0;
 
     const TERMINATORS = {
@@ -50,6 +51,7 @@ class TrackNodes {
     };    
 
     this.errors         = [];
+    this.trackStatuses  = [];
 
     let isArgumentFormattedWell = (argument) => {
       let nakedArgument = `${argument}`;
@@ -546,24 +548,45 @@ class TrackNodes {
       }
     }
 
-    let trains      = this.filterElementListByType('train');
-    let tracks      = this.filterElementListByType('track');
-    let switches    = this.filterElementListByType('switch');
-    let stations    = this.filterElementListByType('station');
-    let freights    = this.filterElementListByType('freight');
-    let connections = this.filterElementListByType('connection');
-    let placements  = this.filterElementListByType('placement');
-    let timetables  = this.filterElementListByType('timetable');
+    // track statuses is the second section 
+    if (this.trackStatuses.length > 0) {
+      let listItemElement = document.createElement('li');
+
+      listItemElement.className        = 'li-element-header';
+      listItemElement.textContent      = `Track Status`;
+      listItemElement.style.fontWeight = 'bold';
+      listItemElement.style.color      = '#e040a0';
+
+      this.elementListUL.append(listItemElement);
+
+      for (let trackStatusIndex = 0; trackStatusIndex < this.trackStatuses.length; trackStatusIndex++) {
+        let trackStatus        = this.trackStatuses[trackStatusIndex];  // {text: 'foo', color: 'red'}
+        let trackStatusElement = getElementForName(trackStatus.text);
+
+        trackStatusElement.style.color = trackStatus.color;
+
+        this.elementListUL.append(trackStatusElement);
+      }
+    }    
+
+    let trains        = this.filterElementListByType('train');
+    let tracks        = this.filterElementListByType('track');
+    let switches      = this.filterElementListByType('switch');
+    let stations      = this.filterElementListByType('station');
+    let freights      = this.filterElementListByType('freight');
+    let connections   = this.filterElementListByType('connection');
+    let placements    = this.filterElementListByType('placement');
+    let timetables    = this.filterElementListByType('timetable');
 
     let sections = [
-      { name: 'Trains',      object: trains      },
-      { name: 'Tracks',      object: tracks      },
-      { name: 'Switches',    object: switches    },
-      { name: 'Stations',    object: stations    },
-      { name: 'Freight',     object: freights    },
-      { name: 'Connections', object: connections },
-      { name: 'Placements',  object: placements  },
-      { name: 'Timetables',  object: timetables  },
+      { name: 'Trains',       object: trains        },
+      { name: 'Tracks',       object: tracks        },
+      { name: 'Switches',     object: switches      },
+      { name: 'Stations',     object: stations      },
+      { name: 'Freight',      object: freights      },
+      { name: 'Connections',  object: connections   },
+      { name: 'Placements',   object: placements    },
+      { name: 'Timetables',   object: timetables    },
     ];
 
     for (let sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
@@ -582,11 +605,90 @@ class TrackNodes {
     
     this.logOutputElement.append(logLineText);
     this.logOutputElement.scrollTop = this.logOutputElement.scrollHeight;
-  }
+  };
 
   clearLog = () => {
     this.logOutputElement.textContent = '';
-  }
+  };
+
+  loadExampleTrack = () => {
+    let exampleTrackText = ``;
+    exampleTrackText += `# elements\n`;
+    exampleTrackText += `train("oreTrain")\n`;
+    exampleTrackText += `\n`;
+    exampleTrackText += `track("T1", 23)\n`;
+    exampleTrackText += `track("T2", 40)\n`;
+    exampleTrackText += `track("T3", 8)\n`;
+    exampleTrackText += `track("T4", 24)\n`;
+    exampleTrackText += `track("T5", 38)\n`;
+    exampleTrackText += `track("T6", 8)\n`;
+    exampleTrackText += `track("T7", 16)\n`;
+    exampleTrackText += `track("T8", 32)\n`;
+    exampleTrackText += `track("T9", 21)\n`;
+    exampleTrackText += `switch("SW1")\n`;
+    exampleTrackText += `switch("SW2")\n`;
+    exampleTrackText += `station("S1")\n`;
+    exampleTrackText += `station("S2")\n`;
+    exampleTrackText += `freight("F1")\n`;
+    exampleTrackText += `freight("F2")\n`;
+    exampleTrackText += `\n`;
+    exampleTrackText += `# top loop\n`;
+    exampleTrackText += `connection(T1.endTwo, T2.endTwo)\n`;
+    exampleTrackText += `connection(SW1.left, T1.endOne)\n`;
+    exampleTrackText += `connection(SW1.right, T2.endOne)\n`;
+    exampleTrackText += `connection(SW1.base, T3.endOne)\n`;
+    exampleTrackText += `\n`;
+    exampleTrackText += `# main line\n`;
+    exampleTrackText += `connection(T3.endTwo, S1.output)\n`;
+    exampleTrackText += `connection(S1.input, F1.endOne)\n`;
+    exampleTrackText += `connection(F1.endTwo, T4.endOne)\n`;
+    exampleTrackText += `connection(T4.endTwo, T5.endOne)\n`;
+    exampleTrackText += `connection(T5.endTwo, T6.endOne)\n`;
+    exampleTrackText += `connection(T6.endTwo, F2.endOne)\n`;
+    exampleTrackText += `connection(F2.endTwo, S2.input)\n`;
+    exampleTrackText += `connection(S2.output, T7.endOne)\n`;
+    exampleTrackText += `\n`;
+    exampleTrackText += `# bottom loop\n`;
+    exampleTrackText += `connection(T7.endTwo, SW2.base)\n`;
+    exampleTrackText += `connection(SW2.left, T8.endOne)\n`;
+    exampleTrackText += `connection(SW2.right, T9.endOne)\n`;
+    exampleTrackText += `connection(T8.endTwo, T9.endTwo)\n`;
+    exampleTrackText += `\n`;
+    exampleTrackText += `# oreTrain placement\n`;
+    exampleTrackText += `placement(oreTrain, T5, T5.endOne)\n`;
+    exampleTrackText += `\n`;
+    exampleTrackText += `# oreTrain timetable\n`;
+    exampleTrackText += `timetable(oreTrain, 10, S1)\n`;
+    exampleTrackText += `timetable(oreTrain, 20, S2)\n`;
+    self.trackDefinitionInput.value = exampleTrackText;
+  };
+
+  simulate = () => {
+
+    // parse and check for errors before continuing 
+    this.parseTrackDefinition();
+    if (this.errors.length != 0) {
+      this.trackStatuses.push(
+        {
+          text: 'Fix the errors above before simulating',
+          color: 'var(--status-warning)'
+        }
+      );
+      this.makeElementTree();
+      return;
+    }
+
+    let trainKeys = Object.keys(this.filterLayoutElementsByType('train'));
+    for (let trainKeyIndex = 0; trainKeyIndex < trainKeys.length; trainKeyIndex++) {
+      let trainKey = trainKeys[trainKeyIndex];
+      let train    = this.layoutElements[trainKey];
+
+      //TODO: start search magic
+    }
+
+  };
+
+
 }
 
 const trackNodes = new TrackNodes();

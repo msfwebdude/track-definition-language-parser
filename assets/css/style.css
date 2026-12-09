@@ -5,6 +5,10 @@
   --text-color: #d7dae0;
   --muted-text-color: #8a909c;
   --accent-color: #e0a040;
+  --status-error:   #e06c6c;
+  --status-warning: #e0a040;
+  --status-success: #7fc97f;
+  --status-parked:  #8a909c;
   --log-text-color: #5e7360;
   --monospace-font: ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
@@ -86,6 +90,48 @@ body {
   grid-area: log;
 }
 
+.panel-header {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             0.75rem;
+  padding-right:   0.5rem;
+  border-bottom:   1px solid var(--panel-border);
+}
+
+.panel-header .panel-title {
+  border-bottom: none;
+}
+
+.panel-actions {
+  display: flex;
+  gap:     0.5rem;
+}
+
+.panel-button {
+  padding:       0.2rem 0.75rem;
+  background:    transparent;
+  color:         var(--text-color);
+  border:        1px solid var(--panel-border);
+  border-radius: 4px;
+  font-family:   var(--monospace-font);
+  font-size:     0.75rem;
+  cursor:        pointer;
+}
+
+.panel-button:hover {
+  border-color: var(--muted-text-color);
+}
+
+.panel-button-primary {
+  color:        var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.panel-button-primary:hover {
+  background: rgba(224, 160, 64, 0.12);
+}
+
 #trackDefinitionInput {
   flex: 1;
   width: 100%;
@@ -151,5 +197,21 @@ body {
       "elements"
       "log";
     height: auto;
+  }
+}
+
+@keyframes hint-pulse {
+  0%, 100% { border-color: var(--panel-border);  box-shadow: none; }
+  50%      { border-color: var(--accent-color);  box-shadow: 0 0 6px rgba(224, 160, 64, 0.5); }
+}
+
+.definition-panel:has(#trackDefinitionInput:placeholder-shown) #loadExampleButton {
+  animation: hint-pulse 1s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .definition-panel:has(#trackDefinitionInput:placeholder-shown) #loadExampleButton {
+    animation:    none;
+    border-color: var(--accent-color);
   }
 }

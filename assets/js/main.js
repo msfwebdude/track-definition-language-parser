@@ -12,6 +12,23 @@ class TrackNodes {
     this.endIdentifierPattern  = /^[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_]*$/;
   }
 
+  filterObjectByType = (object, type) => {
+    const allEntries      = Object.entries(object);
+    const matchingEntries = allEntries.filter(
+      ([elementName, elementDetails]) => elementDetails.type === type
+    );
+
+    return Object.fromEntries(matchingEntries);
+  };
+
+  filterLayoutElementsByType = (type) => {
+    return this.filterObjectByType(this.layoutElements, type);
+  };
+
+  filterElementListByType = (type) => {
+    return this.filterObjectByType(this.elementListPanel, type);
+  };
+
   parseTrackDefinition = (textArea) => {
 
     let lines           = textArea.value.split('\n');
@@ -459,11 +476,29 @@ class TrackNodes {
       }
     }
 
-    // after the loop
-    // TODO: sort each train's timetable by sort order
-    // TODO: decide on trains with stops but no placement, or a placement but no stops
-    // TODO: decide on a timetable with only one stop
-    // TODO: decide on the same station twice in a row  
+    
+    let trainKeys = Object.keys(this.filterLayoutElementsByType('train'));
+    for (let trainKeyIndex = 0; trainKeyIndex < trainKeys.length; trainKeyIndex++) {
+      let trainKey = trainKeys[trainKeyIndex];
+      let train    = this.layoutElements[trainKey];
+
+      // sort each train's timetable by sort order
+      train.timetable.sort((firstStop, secondStop) => firstStop.sortOrder - secondStop.sortOrder);
+      for (let timetableIndex = 0; timetableIndex < train.timetable.length; timetableIndex++) {
+        let timetableStop = train.timetable[timetableIndex];
+
+        this.elementListPanel[`timetable-${trainKeyIndex}-${timetableIndex}`] = { 
+          name: `${trainKey}: Stop at station ${timetableStop.stationElement}`,
+          type: 'timetable',
+        };  
+      }
+      // check for train without placement
+      if (!train.placement) {
+        recordError(`Missing placement, line number ${train.lineNumber}, ${trainKey} is declared but never placed`);
+      }
+    }
+
+
 
     this.makeElementTree();
 
@@ -471,15 +506,6 @@ class TrackNodes {
 
   makeElementTree = () => {
     this.elementListUL.innerHTML = '';
-
-    let filterObjectByType = (type) => {
-      const allEntries      = Object.entries(this.elementListPanel);
-      const matchingEntries = allEntries.filter(
-        ([elementName, elementDetails]) => elementDetails.type === type
-      );
-
-      return Object.fromEntries(matchingEntries);
-    };
 
     let getElementForName = (title) => {
       let listItemElement = document.createElement('li');
@@ -520,14 +546,14 @@ class TrackNodes {
       }
     }
 
-    let trains      = filterObjectByType('train');
-    let tracks      = filterObjectByType('track');
-    let switches    = filterObjectByType('switch');
-    let stations    = filterObjectByType('station');
-    let freights    = filterObjectByType('freight');
-    let connections = filterObjectByType('connection');
-    let placements  = filterObjectByType('placement');
-    let timetables  = filterObjectByType('timetable');
+    let trains      = this.filterElementListByType('train');
+    let tracks      = this.filterElementListByType('track');
+    let switches    = this.filterElementListByType('switch');
+    let stations    = this.filterElementListByType('station');
+    let freights    = this.filterElementListByType('freight');
+    let connections = this.filterElementListByType('connection');
+    let placements  = this.filterElementListByType('placement');
+    let timetables  = this.filterElementListByType('timetable');
 
     let sections = [
       { name: 'Trains',      object: trains      },

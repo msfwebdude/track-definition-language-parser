@@ -30,6 +30,67 @@ class TrackNodes {
     return this.filterObjectByType(this.elementListPanel, type);
   };
 
+  getReverseEndings = (ending) => {
+    switch (ending) {
+      case 'endOne':
+        return ['endTwo']
+        break;
+
+      case 'endTwo':
+        return ['endOne']
+        break;
+
+      case 'input':
+        return ['output']
+        break;
+
+      case 'output':
+        return ['input']
+        break;
+
+      case 'base':
+        return ['left', 'right']
+        break;
+
+      case 'left':
+        return ['base']
+        break;
+
+      case 'right':
+        return ['base']
+        break;
+    
+      default:
+        return [];
+        break;
+    }
+  };
+
+  getNeighbors = (startState) => {
+    let neighbors = [];
+    let exitingEnds = this.getReverseEndings(startState.entering);
+    for (let exitIndex = 0; exitIndex < exitingEnds.length; exitIndex++) {
+      let exitingEnd = exitingEnds[exitIndex];
+      let connection = this.layoutElements[startState.location].connections[exitingEnd];
+      // { connectedToElement: 'element;', connectedToEnding: 'endOne', lineNumber: 10 }
+      if (connection.connectedToElement && connection.connectedToEnding) {
+        neighbors.push(
+          { 
+            location: connection.connectedToElement, 
+            entering: connection.connectedToEnding
+          }
+        );
+      }
+    }
+    return neighbors;
+  };
+
+  findRoute = (startState, destinationState) => {
+    // { location: trackElement, entering: 'endTwo' }
+    let neighbors = this.getNeighbors(startState);
+    //TODO: add more here
+  };
+
   parseTrackDefinition = () => {
 
     let lines           = self.trackDefinitionInput.value.split('\n');
@@ -679,10 +740,6 @@ class TrackNodes {
       return;
     }
 
-    let reverseTrackEndings = {
-      endOne: 'endTwo',
-      endTwo: 'endOne'
-    };
     let trainKeys = Object.keys(this.filterLayoutElementsByType('train'));
     for (let trainKeyIndex = 0; trainKeyIndex < trainKeys.length; trainKeyIndex++) {
       let trainKey   = trainKeys[trainKeyIndex];
@@ -711,9 +768,10 @@ class TrackNodes {
 
       // simulate on timetables with 2 or more stops
       if (train.timetable.length > 1) {
+
         simulation.currentState = { 
           location: train.placement.trackElement, 
-          entering: reverseTrackEndings[train.placement.facingEnding]
+          entering: this.getReverseEndings(train.placement.facingEnding)[0] || ''
         };
         simulation.waypoints = [];
         simulation.errors    = [];
@@ -724,7 +782,7 @@ class TrackNodes {
         simulation.waypoints.push(
           {
             location: train.placement.trackElement, 
-            entering: reverseTrackEndings[train.placement.facingEnding]
+            entering: this.getReverseEndings(train.placement.facingEnding)[0] || ''
           }
         );
 
@@ -751,6 +809,11 @@ class TrackNodes {
         );
 
         this.writeLogLine(`simulation for train ${trainKey} loop back to first stop added ${JSON.stringify(simulation.waypoints[simulation.waypoints.length - 1])}`);
+
+        for (let waypointIndex = 0; waypointIndex < simulation.waypoints.length; waypointIndex++) {
+          let waypoint = simulation.waypoints[waypointIndex];
+          this.writeLogLine(`simulation for train ${trainKey} waypoint set ${JSON.stringify(waypoint)}`);
+        }
 
         //TODO: work in progress, think about waypoints and entry and exit and make function to get available edges 
       }

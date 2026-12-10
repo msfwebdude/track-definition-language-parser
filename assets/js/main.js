@@ -689,50 +689,74 @@ class TrackNodes {
       let train      = this.layoutElements[trainKey];
       let simulation = train.simulation;
 
-      simulation.currentState = { 
-        location: train.placement.trackElement, 
-        entering: reverseTrackEndings[train.placement.facingEnding]
-      };
-      simulation.legs   = [];
-      simulation.errors = [];
+      // check for no stops
+      if (train.timetable.length == 0) {
+        this.trackStatuses.push(
+          {
+            text: `${trainKey} is parked on ${train.placement.trackElement}, no timetable stops`,
+            color: 'var(--status-parked)'
+          }
+        );  
+      }
 
-      this.writeLogLine(`simulation for train ${trainKey} current state ${JSON.stringify(simulation.currentState)}`);
+      // check for one stop only
+      if (train.timetable.length == 1) {
+        this.trackStatuses.push(
+          {
+            text: `${trainKey} is parked on ${train.placement.trackElement}, needs at least two stops to run`,
+            color: 'var(--status-parked)'
+          }
+        );
+      }
 
-      // add placement to legs
-      simulation.legs.push(
-        {
+      // simulate on timetables with 2 or more stops
+      if (train.timetable.length > 1) {
+        simulation.currentState = { 
           location: train.placement.trackElement, 
           entering: reverseTrackEndings[train.placement.facingEnding]
-        }
-      );
-
-      this.writeLogLine(`simulation for train ${trainKey} placement leg added ${JSON.stringify(simulation.legs[0])}`);
-
-      // add each stop to legs
-      for (let timetableIndex = 0; timetableIndex < train.timetable.length; timetableIndex++) {
-        let timetableStop = train.timetable[timetableIndex];
-        let leg = {
-          location: timetableStop.stationElement, 
-          entering: 'input'
         };
+        simulation.waypoints = [];
+        simulation.errors    = [];
 
-        simulation.legs.push(leg);
+        this.writeLogLine(`simulation for train ${trainKey} current state ${JSON.stringify(simulation.currentState)}`);
 
-        this.writeLogLine(`simulation for train ${trainKey} timetable stop leg added ${JSON.stringify(leg)}`);
-      }      
-      // add first stop to legs
-      simulation.legs.push(
-        {
-          location: train.timetable[0].stationElement, 
-          entering: 'input'
-        }
-      );
+        // add placement to waypoints
+        simulation.waypoints.push(
+          {
+            location: train.placement.trackElement, 
+            entering: reverseTrackEndings[train.placement.facingEnding]
+          }
+        );
 
-      this.writeLogLine(`simulation for train ${trainKey} loop back to first stop added ${JSON.stringify(simulation.legs[simulation.legs.length - 1])}`);
+        this.writeLogLine(`simulation for train ${trainKey} placement waypoint added ${JSON.stringify(simulation.waypoints[0])}`);
 
-      //TODO: work in progress, think about legs and entry and exit and make function to get available edges 
+        // add each stop to waypoints
+        for (let timetableIndex = 0; timetableIndex < train.timetable.length; timetableIndex++) {
+          let timetableStop = train.timetable[timetableIndex];
+          let waypoint = {
+            location: timetableStop.stationElement, 
+            entering: 'input'
+          };
+
+          simulation.waypoints.push(waypoint);
+
+          this.writeLogLine(`simulation for train ${trainKey} timetable stop waypoint added ${JSON.stringify(waypoint)}`);
+        }      
+        // add first stop to waypoints
+        simulation.waypoints.push(
+          {
+            location: train.timetable[0].stationElement, 
+            entering: 'input'
+          }
+        );
+
+        this.writeLogLine(`simulation for train ${trainKey} loop back to first stop added ${JSON.stringify(simulation.waypoints[simulation.waypoints.length - 1])}`);
+
+        //TODO: work in progress, think about waypoints and entry and exit and make function to get available edges 
+      }
     }
 
+    this.makeElementTree();  
   };
 
 

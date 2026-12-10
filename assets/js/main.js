@@ -137,8 +137,9 @@ class TrackNodes {
                     // special case for train
                     if (operator == 'train') {
                       let train = this.layoutElements[cleanedArgument];
-                      train.placement = null;
-                      train.timetable = [];
+                      train.placement  = null;
+                      train.timetable  = [];
+                      train.simulation = {};
                     }
 
                     // add terminator connections to object
@@ -678,12 +679,58 @@ class TrackNodes {
       return;
     }
 
+    let reverseTrackEndings = {
+      endOne: 'endTwo',
+      endTwo: 'endOne'
+    };
     let trainKeys = Object.keys(this.filterLayoutElementsByType('train'));
     for (let trainKeyIndex = 0; trainKeyIndex < trainKeys.length; trainKeyIndex++) {
-      let trainKey = trainKeys[trainKeyIndex];
-      let train    = this.layoutElements[trainKey];
+      let trainKey   = trainKeys[trainKeyIndex];
+      let train      = this.layoutElements[trainKey];
+      let simulation = train.simulation;
 
-      //TODO: start search magic
+      simulation.currentState = { 
+        location: train.placement.trackElement, 
+        entering: reverseTrackEndings[train.placement.facingEnding]
+      };
+      simulation.legs   = [];
+      simulation.errors = [];
+
+      this.writeLogLine(`simulation for train ${trainKey} current state ${JSON.stringify(simulation.currentState)}`);
+
+      // add placement to legs
+      simulation.legs.push(
+        {
+          location: train.placement.trackElement, 
+          entering: reverseTrackEndings[train.placement.facingEnding]
+        }
+      );
+
+      this.writeLogLine(`simulation for train ${trainKey} placement leg added ${JSON.stringify(simulation.legs[0])}`);
+
+      // add each stop to legs
+      for (let timetableIndex = 0; timetableIndex < train.timetable.length; timetableIndex++) {
+        let timetableStop = train.timetable[timetableIndex];
+        let leg = {
+          location: timetableStop.stationElement, 
+          entering: 'input'
+        };
+
+        simulation.legs.push(leg);
+
+        this.writeLogLine(`simulation for train ${trainKey} timetable stop leg added ${JSON.stringify(leg)}`);
+      }      
+      // add first stop to legs
+      simulation.legs.push(
+        {
+          location: train.timetable[0].stationElement, 
+          entering: 'input'
+        }
+      );
+
+      this.writeLogLine(`simulation for train ${trainKey} loop back to first stop added ${JSON.stringify(simulation.legs[simulation.legs.length - 1])}`);
+
+      //TODO: work in progress, think about legs and entry and exit and make function to get available edges 
     }
 
   };

@@ -78,6 +78,10 @@ A few rules:
  
 ### Example
  
+This is the example layout from the Load Example Track button, with a balloon loop at each end. The green arrows show which way each station docks.
+ 
+![Example track layout with a balloon loop at each end](assets/images/example-track.svg)
+ 
 ```
 # elements
 train("oreTrain")
@@ -146,6 +150,7 @@ From there, a search starts from the train's position and spreads through every 
 - [x] Error reporting with line numbers
 - [x] Timetables (parsing done, sorting next)
 - [x] Lengths for every piece (optional track length added)
+- [x] Load, Parse and Simulate buttons 
 - [ ] Reachability check for each timetable leg
 - [ ] Shortest routes with Dijkstra's algorithm
  
@@ -162,5 +167,6 @@ track-definition-language-parser/
   LICENSE
   assets/
     css/style.css
+    images/example-track.svg
     js/main.js
 ```

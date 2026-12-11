@@ -86,9 +86,22 @@ class TrackNodes {
   };
 
   findRoute = (startState, destinationState) => {
-    // { location: trackElement, entering: 'endTwo' }
+    // state parameters { location: trackElement, entering: 'endTwo' }
+    // returns { reachable: true, cost: 220, route: [{ location: 'T5', entering: 'endTwo' }, ...]}
+    let unvisited = [];
     let neighbors = this.getNeighbors(startState);
-    //TODO: add more here
+    let exists = (array, match) => {
+      return array.findIndex(element => (element.location == match.location && element.entering == match.entering)) > -1;
+    };
+
+    for (let neighborIndex = 0; neighborIndex < neighbors.length; neighborIndex++) {
+      let neighbor = neighbors[neighborIndex];
+      if (!exists(unvisited, neighbor)) unvisited.push(neighbor);
+
+      //TODO: add more here
+    }
+
+    
   };
 
   parseTrackDefinition = () => {

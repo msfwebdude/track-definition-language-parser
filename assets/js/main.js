@@ -91,9 +91,38 @@ class TrackNodes {
 
   findRoute = (startState, destinationState) => {
     // state parameters { location: trackElement, entering: 'endTwo' }
-    // returns { reachable: true, cost: 220, route: [{ location: 'T5', entering: 'endTwo' }, ...]}
-    let exists = (array, match) => {
-      return array.findIndex(element => (element.location == match.location && element.entering == match.entering)) > -1;
+    // returns [err, { reachable: true, cost: 220, route: [{ location: 'T5', entering: 'endTwo' }, ...]}]
+
+    let findShortest = (unvisitedArray, routeTableObject) => {
+      let originalIndex = null;
+      let distance      = Infinity;
+
+      for (let unvisitedIndex = 0; unvisitedIndex < unvisitedArray.length; unvisitedIndex++) {
+        let unvisited = unvisitedArray[unvisitedIndex];
+        let stateKey  = this.getStateKey(unvisited);
+
+        if (!(stateKey in routeTableObject)) {
+          return [{ message: `state key ${stateKey} was not found in route table` }, null];
+        }
+
+        let routeTableDistance = routeTableObject[stateKey].distance;
+        if (routeTableDistance < distance) {
+          distance      = routeTableDistance;
+          originalIndex = unvisitedIndex;
+        }
+      }
+
+      if (originalIndex == null) {
+        return [{ message: `something went wrong, no unvisited` }, null];
+      }
+
+      let returnObject = {
+        index:    originalIndex,
+        state:    unvisitedArray[originalIndex],
+        distance: distance
+      };
+
+      return [null, returnObject];
     };
 
     let unvisited  = [startState];
@@ -107,16 +136,74 @@ class TrackNodes {
     };
 
     while (unvisited.length > 0) {
-      let thisState = unvisited.shift();
-      let neighbors = this.getNeighbors(thisState);
+      let [err, stateInfo] = findShortest(unvisited, routeTable);
+      // stateInfo { index: 0, state: { location: 'T4', entering: 'endTwo' }, distance: 25 }
+      if (err) {
+        return [err, null];
+      }
+      else {
+        unvisited.splice(stateInfo.index, 1);
+        let thisState = stateInfo.state;
+        if(this.getStateKey(thisState) == this.getStateKey(destinationState)) {
+          // found destination
+          let walkedRoute = [];
+          let thisNode    = routeTable[this.getStateKey(thisState)];
+          let parentNode  = thisNode.parent;
+          while (parentNode) {
+            walkedRoute.unshift(thisNode.node);
+            parentNode  = thisNode.parent;
+            thisNode    = routeTable[parentNode];
+          }
 
-      for (let neighborIndex = 0; neighborIndex < neighbors.length; neighborIndex++) {
-        let neighbor = neighbors[neighborIndex];
-        if (!exists(unvisited, neighbor)) unvisited.push(neighbor);
+          let findRouteReturn = { 
+            reachable: true, 
+            cost:      stateInfo.distance, 
+            route:     walkedRoute
+          };
+          this.writeLogLine(`found route to destination ${this.getStateKey(destinationState)}`);
+          return [null, findRouteReturn];
+        }
 
-        //TODO: add more here
-      }      
+        visited.add(this.getStateKey(thisState));
+
+        let neighbors = this.getNeighbors(thisState);
+
+        for (let neighborIndex = 0; neighborIndex < neighbors.length; neighborIndex++) {
+          let neighbor        = neighbors[neighborIndex];
+          let neighborKey     = this.getStateKey(neighbor);
+          let neighborElement = this.layoutElements[neighbor.location];
+
+          if (visited.has(neighborKey)) continue;
+
+          let totalDistance = stateInfo.distance + neighborElement.length;
+
+          if (!(neighborKey in routeTable)) {
+            unvisited.push(neighbor);
+
+            routeTable[neighborKey] = {
+              distance: totalDistance,
+              parent:   this.getStateKey(thisState),
+              node:     neighbor
+            };            
+          }
+          else {
+            if (routeTable[neighborKey].distance > totalDistance) {
+              routeTable[neighborKey].distance = totalDistance;
+              routeTable[neighborKey].parent   = this.getStateKey(thisState);
+            }
+          }
+        }   
+      }
     }
+
+    // exiting while loop means destination unreachable
+    this.writeLogLine(`destination unreachable ${this.getStateKey(destinationState)}`);
+    let destinationUnreachableReturn = { 
+      reachable: false, 
+      cost:      Infinity, 
+      route:     []
+    };
+    return [null, destinationUnreachableReturn];
   };
 
   parseTrackDefinition = () => {

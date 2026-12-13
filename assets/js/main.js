@@ -890,6 +890,7 @@ class TrackNodes {
         };
         simulation.waypoints = [];
         simulation.errors    = [];
+        simulation.legs      = [];
 
         this.writeLogLine(`simulation for train ${trainKey} current state ${JSON.stringify(simulation.currentState)}`);
 
@@ -930,7 +931,58 @@ class TrackNodes {
           this.writeLogLine(`simulation for train ${trainKey} waypoint set ${JSON.stringify(waypoint)}`);
         }
 
-        //TODO: work in progress, think about waypoints and entry and exit and make function to get available edges 
+        let pairIndex          = 0;
+        let continueSimulation = true;
+        let totalCost          = 0;
+
+        while (pairIndex < simulation.waypoints.length - 1 && continueSimulation) {
+          let pairStart       = simulation.waypoints[pairIndex];
+          let pairDestination = simulation.waypoints[pairIndex + 1];
+          let [err, legRoute] = this.findRoute(pairStart, pairDestination);
+
+          if(err) {
+            simulation.errors.push(err);
+            this.trackStatuses.push(
+              {
+                text: `${trainKey} could not be simulated, ${err.message}`,
+                color: 'var(--status-error)'
+              }
+            );
+            continueSimulation = false;
+          }
+          else {
+            if (legRoute.reachable) {
+              simulation.legs.push(
+                {
+                  start:       pairStart,
+                  destination: pairDestination,
+                  cost:        legRoute.cost,
+                  route:       legRoute.route
+                }
+              );
+              totalCost += legRoute.cost;
+            }
+            else {
+              this.trackStatuses.push(
+                {
+                  text: `${trainKey} can't get from ${pairStart.location} to ${pairDestination.location}. Destination unreachable.`,
+                  color: 'var(--status-error)'
+                }
+              );
+              continueSimulation = false;
+            }
+          }
+          pairIndex++;
+        }
+
+        if (continueSimulation) {
+          this.trackStatuses.push(
+            {
+              text: `${trainKey} all stops reachable, ${totalCost} m total per loop`,
+              color: 'var(--status-success)'
+            }
+          );
+        }
       }
     }
 

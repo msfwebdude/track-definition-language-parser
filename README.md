@@ -148,8 +148,8 @@ From there, a search starts from the train's position and spreads through every 
 - [x] Connections
 - [x] Placements
 - [x] Error reporting with line numbers
-- [x] Timetables (parsing done, sorting next)
-- [x] Lengths for every piece (optional track length added)
+- [x] Timetables 
+- [x] Lengths for every piece
 - [x] Load, Parse and Simulate buttons 
 - [x] Reachability check for each timetable leg
 - [x] Shortest routes with Dijkstra's algorithm

@@ -151,8 +151,10 @@ From there, a search starts from the train's position and spreads through every 
 - [x] Timetables (parsing done, sorting next)
 - [x] Lengths for every piece (optional track length added)
 - [x] Load, Parse and Simulate buttons 
-- [ ] Reachability check for each timetable leg
-- [ ] Shortest routes with Dijkstra's algorithm
+- [x] Reachability check for each timetable leg
+- [x] Shortest routes with Dijkstra's algorithm
+
+Completed on 12/12/2026, 9:37:35 PM
  
 ## Running it
  
@@ -170,3 +172,7 @@ track-definition-language-parser/
     images/example-track.svg
     js/main.js
 ```
+ 
+## AI disclosure
+ 
+I wrote the core JavaScript: the parser, the pathfinding and the simulation. Claude wrote the HTML, CSS, this README and the example diagram, helped with the regex patterns, and acted as a sounding board and code reviewer while I learned Dijkstra's algorithm. Thanks Claude.

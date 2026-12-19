@@ -11,6 +11,26 @@ class TrackNodes {
     this.positiveNumberPattern = /^[0-9]+(\.[0-9]+)?$/;
     this.identifierPattern     = /^[A-Za-z][A-Za-z0-9_]*$/;
     this.endIdentifierPattern  = /^[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_]*$/;
+    this.layoutRules           = {
+      TERMINATORS: {
+        "track":   ['endOne', 'endTwo'],
+        "freight": ['endOne', 'endTwo'],
+        "station": ['input',  'output'],
+        "switch":  ['base',   'left', 'right'],
+        "train":   []
+      },
+      DEFAULT_LENGTHS: {
+        "track":   1,
+        "freight": 16,
+        "station": 16,
+        "switch":  3,
+        "train":   0
+      },
+      STATION_PASS_PENALTIES: {
+        "forward":   100,
+        "backwards": 110
+      }
+    };
   }
 
   filterObjectByType = (object, type) => {
@@ -175,7 +195,15 @@ class TrackNodes {
 
           if (visited.has(neighborKey)) continue;
 
-          let totalDistance = stateInfo.distance + neighborElement.length;
+          let penaltyLength = 0;
+          if (neighborElement.type == 'station' && neighborKey != this.getStateKey(destinationState)) {
+            if (neighbor.entering == 'input')  penaltyLength = this.layoutRules.STATION_PASS_PENALTIES.forward;
+            if (neighbor.entering == 'output') penaltyLength = this.layoutRules.STATION_PASS_PENALTIES.backwards;
+          }
+
+          this.writeLogLine(`Element ${this.getStateKey(thisState)} neighbor ${neighborKey} has a length of ${neighborElement.length} ${(penaltyLength == 0 ? '' : 'with a penalty length of ' + penaltyLength)}`);
+
+          let totalDistance = stateInfo.distance + neighborElement.length + penaltyLength;
 
           if (!(neighborKey in routeTable)) {
             unvisited.push(neighbor);
@@ -210,21 +238,6 @@ class TrackNodes {
 
     let lines           = self.trackDefinitionInput.value.split('\n');
     let connectionIndex = 0;
-
-    const TERMINATORS = {
-      "track":   ['endOne', 'endTwo'],
-      "freight": ['endOne', 'endTwo'],
-      "station": ['input',  'output'],
-      "switch":  ['base',   'left', 'right'],
-      "train":   []
-    };
-    const DEFAULT_LENGTHS = {
-      "track":   1,
-      "freight": 16,
-      "station": 16,
-      "switch":  3,
-      "train":   0
-    };    
 
     this.errors         = [];
     this.trackStatuses  = [];
@@ -292,7 +305,7 @@ class TrackNodes {
                 }
                 else {
                   if (isArgumentFormattedWell(singularArgument)) {
-                    let terminators = [...TERMINATORS[operator]];
+                    let terminators = [...this.layoutRules.TERMINATORS[operator]];
 
                     // add element to panel
                     this.elementListPanel[cleanedArgument] = { 
@@ -307,7 +320,7 @@ class TrackNodes {
                       lineNumber:  lineNumber,
                       terminators: terminators,
                       connections: {},
-                      length:      DEFAULT_LENGTHS[operator],
+                      length:      this.layoutRules.DEFAULT_LENGTHS[operator],
                     };
 
                     // special case for train
@@ -337,11 +350,11 @@ class TrackNodes {
 
             case 'track':
               if (argArray.length < 1 || argArray.length > 2 ) {
-                recordError(`Syntax error, line number ${lineNumber}, track takes one or two arguments, track("name", length) or track("name") which defaults to length of ${DEFAULT_LENGTHS.track}`);
+                recordError(`Syntax error, line number ${lineNumber}, track takes one or two arguments, track("name", length) or track("name") which defaults to length of ${this.layoutRules.DEFAULT_LENGTHS.track}`);
               }
               else {
                 let trackName        = argArray[0];
-                let trackLength      = DEFAULT_LENGTHS.track;
+                let trackLength      = this.layoutRules.DEFAULT_LENGTHS.track;
                 let cleanedTrackName = trackName.replace(/"/gi, '');
                 let elementsFine     = true;
 
@@ -379,7 +392,7 @@ class TrackNodes {
                   
 
                   if (elementsFine) {
-                    let terminators = [...TERMINATORS[operator]];
+                    let terminators = [...this.layoutRules.TERMINATORS[operator]];
 
                     // add element to panel
                     this.elementListPanel[cleanedTrackName] = { 
@@ -802,8 +815,13 @@ class TrackNodes {
     exampleTrackText += `track("T7", 16)\n`;
     exampleTrackText += `track("T8", 32)\n`;
     exampleTrackText += `track("T9", 21)\n`;
+    exampleTrackText += `track("T10", 12)\n`;
+    exampleTrackText += `track("T11", 12)\n`;
+    exampleTrackText += `track("T12", 80)\n`;
     exampleTrackText += `switch("SW1")\n`;
     exampleTrackText += `switch("SW2")\n`;
+    exampleTrackText += `switch("SW3")\n`;
+    exampleTrackText += `switch("SW4")\n`;
     exampleTrackText += `station("S1")\n`;
     exampleTrackText += `station("S2")\n`;
     exampleTrackText += `freight("F1")\n`;
@@ -815,10 +833,18 @@ class TrackNodes {
     exampleTrackText += `connection(SW1.right, T2.endOne)\n`;
     exampleTrackText += `connection(SW1.base, T3.endOne)\n`;
     exampleTrackText += `\n`;
-    exampleTrackText += `# main line\n`;
-    exampleTrackText += `connection(T3.endTwo, S1.output)\n`;
+    exampleTrackText += `# S1 with bypass\n`;
+    exampleTrackText += `connection(T3.endTwo, SW3.base)\n`;
+    exampleTrackText += `connection(SW3.left, T10.endOne)\n`;
+    exampleTrackText += `connection(T10.endTwo, S1.output)\n`;
     exampleTrackText += `connection(S1.input, F1.endOne)\n`;
-    exampleTrackText += `connection(F1.endTwo, T4.endOne)\n`;
+    exampleTrackText += `connection(F1.endTwo, T11.endOne)\n`;
+    exampleTrackText += `connection(T11.endTwo, SW4.left)\n`;
+    exampleTrackText += `connection(SW3.right, T12.endOne)\n`;
+    exampleTrackText += `connection(T12.endTwo, SW4.right)\n`;
+    exampleTrackText += `connection(SW4.base, T4.endOne)\n`;
+    exampleTrackText += `\n`;
+    exampleTrackText += `# main line\n`;
     exampleTrackText += `connection(T4.endTwo, T5.endOne)\n`;
     exampleTrackText += `connection(T5.endTwo, T6.endOne)\n`;
     exampleTrackText += `connection(T6.endTwo, F2.endOne)\n`;
@@ -978,7 +1004,7 @@ class TrackNodes {
         if (continueSimulation) {
           this.trackStatuses.push(
             {
-              text: `${trainKey} all stops reachable, ${totalCost} m total per loop`,
+              text: `${trainKey} all stops reachable, ${totalCost} m total`,
               color: 'var(--status-success)'
             }
           );
